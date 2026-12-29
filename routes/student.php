@@ -9,6 +9,7 @@ use App\Livewire\Student\DashboardOverview;
 use App\Livewire\Student\LogbookEntryEditor;
 use App\Livewire\Student\MonthlySummaryManager;
 use App\Livewire\Student\ReportDutyForm;
+use App\Livewire\Student\SmartRecommenderBoard;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('student')
@@ -25,12 +26,9 @@ Route::prefix('student')
         Route::get('/monthly-summary', MonthlySummaryManager::class)->name('monthly-summary');
         Route::view('/policy-assistant', 'student.policy-assistant')->name('policy-assistant');
 
-        // Clean Phase 4–5 navigation placeholders so zero 404 links exist in Phase 3
-        Route::view('/recommendations', 'student.placeholder', [
-            'title' => 'Smart Internship Recommender & Fit Score',
-            'phase' => 'Phase 4',
-            'description' => 'Hybrid 6-factor explainable Fit Score matching (Programme 25%, Skills 20%, CGPA 15%, Semantic 15%, Alumni 15%, Location/Mode 10%) is scheduled for Phase 4.',
-        ])->name('recommendations');
+        Route::get('/recommendations', SmartRecommenderBoard::class)->name('recommendations');
+
+        // Clean Phase 5 navigation placeholders so zero 404 links exist in Phase 4
 
         Route::view('/appeals', 'student.placeholder', [
             'title' => 'Appeals & Requests',

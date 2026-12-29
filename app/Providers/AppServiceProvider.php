@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\AlumniPlacement;
 use App\Models\Appeal;
 use App\Models\Application;
 use App\Models\AuditLog;
@@ -20,6 +21,13 @@ use App\Models\LogbookMonth;
 use App\Models\Placement;
 use App\Models\PolicyDocument;
 use App\Models\Presentation;
+use App\Models\StudentProfile;
+use App\Models\SystemSetting;
+use App\Observers\AlumniPlacementObserver;
+use App\Observers\CompanyObserver;
+use App\Observers\InternshipOpeningObserver;
+use App\Observers\StudentProfileObserver;
+use App\Observers\SystemSettingObserver;
 use App\Policies\AppealPolicy;
 use App\Policies\ApplicationPolicy;
 use App\Policies\AuditLogPolicy;
@@ -68,6 +76,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(ExternalAccessToken::class, ExternalAccessPolicy::class);
         Gate::policy(PolicyDocument::class, PolicyDocumentPolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
+
+        StudentProfile::observe(StudentProfileObserver::class);
+        Company::observe(CompanyObserver::class);
+        InternshipOpening::observe(InternshipOpeningObserver::class);
+        AlumniPlacement::observe(AlumniPlacementObserver::class);
+        SystemSetting::observe(SystemSettingObserver::class);
 
         RateLimiter::for('external-link', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         RateLimiter::for('external-otp', fn (Request $request) => [
