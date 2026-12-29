@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             DemoCompaniesAndOpeningsSeeder::class,
             AlumniPlacementsSeeder::class,
             ShowcaseWorkflowsSeeder::class,
+            PolicyDocumentsSeeder::class,
             AuditLogsSeeder::class,
         ]);
     }

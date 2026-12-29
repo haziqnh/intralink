@@ -7,6 +7,7 @@ use App\Livewire\Student\BriefingList;
 use App\Livewire\Student\CompanyDirectoryAndRequest;
 use App\Livewire\Student\DashboardOverview;
 use App\Livewire\Student\LogbookEntryEditor;
+use App\Livewire\Student\MonthlySummaryManager;
 use App\Livewire\Student\ReportDutyForm;
 use Illuminate\Support\Facades\Route;
 
@@ -21,19 +22,15 @@ Route::prefix('student')
         Route::get('/applications', ApplicationsManager::class)->name('applications');
         Route::get('/report-duty', ReportDutyForm::class)->name('report-duty');
         Route::get('/logbook', LogbookEntryEditor::class)->name('logbook');
+        Route::get('/monthly-summary', MonthlySummaryManager::class)->name('monthly-summary');
+        Route::view('/policy-assistant', 'student.policy-assistant')->name('policy-assistant');
 
-        // Clean Phase 3–5 navigation placeholders so zero 404 links exist in Phase 1
+        // Clean Phase 4–5 navigation placeholders so zero 404 links exist in Phase 3
         Route::view('/recommendations', 'student.placeholder', [
             'title' => 'Smart Internship Recommender & Fit Score',
             'phase' => 'Phase 4',
             'description' => 'Hybrid 6-factor explainable Fit Score matching (Programme 25%, Skills 20%, CGPA 15%, Semantic 15%, Alumni 15%, Location/Mode 10%) is scheduled for Phase 4.',
         ])->name('recommendations');
-
-        Route::view('/policy-assistant', 'student.placeholder', [
-            'title' => '24/7 INTRA Policy Assistant (RAG)',
-            'phase' => 'Phase 3',
-            'description' => 'MySQL 8 FULLTEXT + local Ollama cosine RAG chatbot with citations and anti-hallucination refusal is scheduled for Phase 3.',
-        ])->name('policy-assistant');
 
         Route::view('/appeals', 'student.placeholder', [
             'title' => 'Appeals & Requests',
