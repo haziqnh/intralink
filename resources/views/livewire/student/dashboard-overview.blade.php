@@ -53,6 +53,10 @@
                 <a href="{{ route('student.applications') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Applications &amp; Cover Letter</a>
                 <a href="{{ route('student.report-duty') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Report Duty Form</a>
                 <a href="{{ route('student.logbook') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">E-Logbook (4-Week Cycles)</a>
+                <a href="{{ route('student.monthly-summary') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Monthly Summary (AI)</a>
+                <a href="{{ route('student.industrial-report') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Industrial Report (PDF)</a>
+                <a href="{{ route('student.presentation') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Presentation &amp; Results</a>
+                <a href="{{ route('student.appeals') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Appeals &amp; Requests</a>
             </div>
         </div>
     </div>

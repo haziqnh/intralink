@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Livewire\Student\AppealsManager;
 use App\Livewire\Student\ApplicationsManager;
 use App\Livewire\Student\BriefingList;
 use App\Livewire\Student\CompanyDirectoryAndRequest;
 use App\Livewire\Student\DashboardOverview;
+use App\Livewire\Student\IndustrialReportUploader;
 use App\Livewire\Student\LogbookEntryEditor;
 use App\Livewire\Student\MonthlySummaryManager;
+use App\Livewire\Student\PresentationAndGradesView;
 use App\Livewire\Student\ReportDutyForm;
 use App\Livewire\Student\SmartRecommenderBoard;
 use Illuminate\Support\Facades\Route;
@@ -27,24 +30,7 @@ Route::prefix('student')
         Route::view('/policy-assistant', 'student.policy-assistant')->name('policy-assistant');
 
         Route::get('/recommendations', SmartRecommenderBoard::class)->name('recommendations');
-
-        // Clean Phase 5 navigation placeholders so zero 404 links exist in Phase 4
-
-        Route::view('/appeals', 'student.placeholder', [
-            'title' => 'Appeals & Requests',
-            'phase' => 'Phase 5',
-            'description' => 'Student appeal submission and Unit INTRA decision UI is scheduled for Phase 5. Seeded appeals are already visible in Unit INTRA (/admin).',
-        ])->name('appeals');
-
-        Route::view('/industrial-report', 'student.placeholder', [
-            'title' => 'Industrial Report Upload',
-            'phase' => 'Phase 2 / Phase 5',
-            'description' => 'Encrypted AES-256-GCM Industrial Report PDF upload and versioning activates in Phase 2/5.',
-        ])->name('industrial-report');
-
-        Route::view('/presentation', 'student.placeholder', [
-            'title' => 'Presentation Schedule & Final Results',
-            'phase' => 'Phase 5',
-            'description' => 'Read-only presentation schedule and final grade release view (CSV evaluation scores and remarks remain hidden until GRADED) activates in Phase 5.',
-        ])->name('presentation');
+        Route::get('/appeals', AppealsManager::class)->name('appeals');
+        Route::get('/industrial-report', IndustrialReportUploader::class)->name('industrial-report');
+        Route::get('/presentation', PresentationAndGradesView::class)->name('presentation');
     });

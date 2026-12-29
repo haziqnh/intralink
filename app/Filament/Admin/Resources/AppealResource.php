@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources;
 
+use App\Actions\Appeals\DecideAppealAction;
 use App\Enums\AppealStatus;
-use App\Enums\AppealType;
 use App\Filament\Admin\Resources\AppealResource\Pages\ManageAppeals;
 use App\Models\Appeal;
 use BackedEnum;
@@ -18,7 +18,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\DB;
 
 class AppealResource extends Resource
 {
@@ -57,28 +56,9 @@ class AppealResource extends Resource
                     ->schema([
                         Textarea::make('review_remark')->required()->minLength(5),
                     ])
-                    ->action(function (Appeal $record, array $data): void {
-                        DB::transaction(function () use ($record, $data): void {
-                            $autoOverride = false;
-                            if ($record->appeal_type === AppealType::IneligibilityOverride) {
-                                $record->studentProfile->forceFill([
-                                    'eligibility_override' => true,
-                                    'eligibility_override_remark' => 'Auto-applied via Appeal #'.$record->id.': '.$data['review_remark'],
-                                    'eligibility_overridden_by' => auth('web')->id(),
-                                    'eligibility_overridden_at' => now(),
-                                ])->save();
-                                $autoOverride = true;
-                            }
-
-                            $record->forceFill([
-                                'status' => AppealStatus::Approved,
-                                'auto_override_applied' => $autoOverride,
-                                'reviewed_by' => auth('web')->id(),
-                                'review_remark' => $data['review_remark'],
-                                'reviewed_at' => now(),
-                            ])->save();
-                        });
-                        Notification::make()->title('Appeal approved')->success()->send();
+                    ->action(function (Appeal $record, array $data, DecideAppealAction $action): void {
+                        $action->execute($record, auth('web')->user(), AppealStatus::Approved, $data['review_remark']);
+                        Notification::make()->title('Appeal approved & logged to immutable audit chain')->success()->send();
                     }),
                 Action::make('reject')
                     ->label('Reject')
@@ -87,14 +67,9 @@ class AppealResource extends Resource
                     ->schema([
                         Textarea::make('review_remark')->required()->minLength(5),
                     ])
-                    ->action(function (Appeal $record, array $data): void {
-                        $record->forceFill([
-                            'status' => AppealStatus::Rejected,
-                            'reviewed_by' => auth('web')->id(),
-                            'review_remark' => $data['review_remark'],
-                            'reviewed_at' => now(),
-                        ])->save();
-                        Notification::make()->title('Appeal rejected')->warning()->send();
+                    ->action(function (Appeal $record, array $data, DecideAppealAction $action): void {
+                        $action->execute($record, auth('web')->user(), AppealStatus::Rejected, $data['review_remark']);
+                        Notification::make()->title('Appeal rejected & logged')->warning()->send();
                     }),
             ]);
     }

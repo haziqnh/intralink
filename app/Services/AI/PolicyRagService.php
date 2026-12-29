@@ -26,6 +26,7 @@ class PolicyRagService
         private readonly AiHealthService $health,
         private readonly EmbeddingService $embeddings,
         private readonly PromptInjectionScanner $scanner,
+        private readonly ?PromptPiiScrubber $scrubber = null,
     ) {}
 
     /**
@@ -39,6 +40,9 @@ class PolicyRagService
     {
         $refusal = (string) config('intralink.rag.refusal_message');
         $question = $this->scanner->sanitizeUserQuery($rawQuestion);
+        if ($this->scrubber !== null) {
+            $question = $this->scrubber->scrub($question);
+        }
 
         if ($question === '') {
             return [

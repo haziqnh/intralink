@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Enums\DocumentCategory;
 use App\Enums\UserRole;
 use App\Models\Document;
 use App\Models\User;
@@ -21,6 +22,13 @@ class DocumentPolicy
         }
 
         $target = $document->documentable;
+
+        if ($document->category === DocumentCategory::IndustrialReport) {
+            return ! $user->is_external
+                && $user->hasRole(UserRole::UniversitySupervisor->value, 'web')
+                && $target instanceof \App\Models\Placement
+                && $target->usv_user_id === $user->id;
+        }
 
         if ($target instanceof \App\Models\Application) {
             return (new ApplicationPolicy())->view($user, $target);

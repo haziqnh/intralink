@@ -13,16 +13,20 @@ use App\Enums\EvaluationType;
 use App\Enums\ExternalTokenStatus;
 use App\Enums\LogbookMonthStatus;
 use App\Enums\PlacementStatus;
+use App\Enums\PresentationStatus;
 use App\Models\Appeal;
 use App\Models\Application;
 use App\Models\Company;
 use App\Models\CompanyContact;
 use App\Models\Evaluation;
+use App\Models\EvaluationItem;
+use App\Models\EvaluationRubric;
 use App\Models\ExternalAccessToken;
 use App\Models\InternshipOpening;
 use App\Models\LogbookEntry;
 use App\Models\LogbookMonth;
 use App\Models\Placement;
+use App\Models\Presentation;
 use App\Models\ReportDuty;
 use App\Models\Semester;
 use App\Models\StudentProfile;
@@ -181,13 +185,13 @@ class ShowcaseWorkflowsSeeder extends Seeder
             ]
         );
 
-        // Evaluation 1 (SUBMITTED_LOCKED) & Evaluation 2 (DRAFT)
-        Evaluation::query()->updateOrCreate(
+        // Evaluation 1 (SUBMITTED_LOCKED with seeded rubric items) & Evaluation 2 (DRAFT)
+        $eval1 = Evaluation::query()->updateOrCreate(
             ['placement_id' => $placement->id, 'eval_type' => EvaluationType::Eval1->value],
             [
                 'evaluator_user_id' => $danielCsv->user_id,
                 'status' => EvaluationStatus::SubmittedLocked,
-                'total_score' => 86.00,
+                'total_score' => 87.00,
                 'supervisor_remark' => 'Demonstrates solid Laravel fundamentals and strong willingness to learn.',
                 'recommendation_improvement' => 'Continue improving proactive communication during architecture discussions.',
                 'submitted_at' => now()->subDays(10),
@@ -195,11 +199,48 @@ class ShowcaseWorkflowsSeeder extends Seeder
             ]
         );
 
+        $eval1Scores = [
+            'E1_A1' => 4.0,
+            'E1_A2' => 5.0,
+            'E1_B1' => 4.0,
+            'E1_B2' => 5.0,
+            'E1_C1' => 4.0,
+            'E1_C2' => 4.0,
+        ];
+        $eval1Rubrics = EvaluationRubric::query()
+            ->where('eval_type', EvaluationType::Eval1->value)
+            ->where('is_active', true)
+            ->get();
+
+        foreach ($eval1Rubrics as $rubric) {
+            $raw = $eval1Scores[$rubric->criterion_code] ?? 4.0;
+            $weighted = round(($raw / max(0.01, (float) $rubric->max_score)) * (float) $rubric->weight_percent, 2);
+            EvaluationItem::query()->updateOrCreate(
+                ['evaluation_id' => $eval1->id, 'rubric_id' => $rubric->id],
+                [
+                    'score' => $raw,
+                    'weighted_score' => $weighted,
+                ]
+            );
+        }
+
         Evaluation::query()->updateOrCreate(
             ['placement_id' => $placement->id, 'eval_type' => EvaluationType::Eval2->value],
             [
                 'evaluator_user_id' => $danielCsv->user_id,
                 'status' => EvaluationStatus::Draft,
+            ]
+        );
+
+        Presentation::query()->updateOrCreate(
+            ['placement_id' => $placement->id],
+            [
+                'usv_user_id' => $usvRazak->id,
+                'scheduled_at' => now()->addWeeks(2)->setTime(10, 0),
+                'venue_or_link' => 'Block A Seminar Room 3 (Hybrid Link in LMS)',
+                'panel_members' => 'Assoc. Prof. Ir. Razak Hamdan, Ts. Dr. Tan Mei Ling',
+                'status' => PresentationStatus::Scheduled,
+                'notes' => 'Prepare 15-minute slide deck covering key deliverables and lessons learned.',
             ]
         );
 
