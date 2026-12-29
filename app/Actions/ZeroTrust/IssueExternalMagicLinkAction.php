@@ -35,6 +35,7 @@ class IssueExternalMagicLinkAction
         string $actionScope = 'PORTAL_ACCESS',
         ?array $placementScopeIds = null,
         ?User $issuedBy = null,
+        bool $sendDefaultMail = true,
     ): array {
         $contact->loadMissing(['company', 'user']);
 
@@ -80,11 +81,13 @@ class IssueExternalMagicLinkAction
             ['uuid' => $uuid, 'token' => $rawToken]
         );
 
-        Mail::to($contact->user->email)->send(new ExternalMagicLinkMail(
-            accessToken: $accessToken,
-            signedUrl: $signedUrl,
-            ttlMinutes: $ttlMinutes,
-        ));
+        if ($sendDefaultMail) {
+            Mail::to($contact->user->email)->send(new ExternalMagicLinkMail(
+                accessToken: $accessToken,
+                signedUrl: $signedUrl,
+                ttlMinutes: $ttlMinutes,
+            ));
+        }
 
         $this->audit->record(
             eventType: 'external_token.issued',

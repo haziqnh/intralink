@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Enums\ApplicationStatus;
 use App\Enums\UserRole;
+use App\Enums\VerificationStatus;
 use App\Models\Application;
 use App\Models\User;
 
@@ -13,7 +14,7 @@ class ApplicationPolicy
 {
     public function viewAny(User $user): bool
     {
-        return ! ($user->is_external && $user->hasRole(UserRole::CompanySupervisor->value, 'external'));
+        return true;
     }
 
     public function view(User $user, Application $application): bool
@@ -31,10 +32,21 @@ class ApplicationPolicy
                 && $application->placement?->usv_user_id === $user->id;
         }
 
-        return $user->hasRole(UserRole::CompanyHr->value, 'external')
+        if ($user->hasRole(UserRole::CompanyHr->value, 'external')
             && $user->companyContacts()
                 ->where('company_id', $application->company_id)
                 ->where('is_active', true)
+                ->where('verification_status', VerificationStatus::Verified->value)
+                ->exists()) {
+            return true;
+        }
+
+        return $user->hasRole(UserRole::CompanySupervisor->value, 'external')
+            && $user->companyContacts()
+                ->where('id', $application->contact_id)
+                ->where('company_id', $application->company_id)
+                ->where('is_active', true)
+                ->where('verification_status', VerificationStatus::Verified->value)
                 ->exists();
     }
 
@@ -45,12 +57,30 @@ class ApplicationPolicy
 
     public function respondAsHr(User $user, Application $application): bool
     {
-        return $user->is_external
-            && $user->hasRole(UserRole::CompanyHr->value, 'external')
-            && $application->status === ApplicationStatus::Submitted
+        return $this->respondAsPic($user, $application);
+    }
+
+    public function respondAsPic(User $user, Application $application): bool
+    {
+        if (! $user->is_external || $application->status !== ApplicationStatus::Submitted) {
+            return false;
+        }
+
+        if ($user->hasRole(UserRole::CompanyHr->value, 'external')
             && $user->companyContacts()
                 ->where('company_id', $application->company_id)
                 ->where('is_active', true)
+                ->where('verification_status', VerificationStatus::Verified->value)
+                ->exists()) {
+            return true;
+        }
+
+        return $user->hasRole(UserRole::CompanySupervisor->value, 'external')
+            && $user->companyContacts()
+                ->where('id', $application->contact_id)
+                ->where('company_id', $application->company_id)
+                ->where('is_active', true)
+                ->where('verification_status', VerificationStatus::Verified->value)
                 ->exists();
     }
 

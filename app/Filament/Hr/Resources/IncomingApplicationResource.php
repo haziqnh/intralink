@@ -8,9 +8,10 @@ use App\Actions\Applications\RespondToApplicationAction;
 use App\Actions\ZeroTrust\VerifyStepUpOtpAction;
 use App\Enums\ApplicationStatus;
 use App\Enums\OtpPurpose;
-use App\Services\ZeroTrust\ExternalSessionContext;
+use App\Enums\VerificationStatus;
 use App\Filament\Hr\Resources\IncomingApplicationResource\Pages\ManageIncomingApplications;
 use App\Models\Application;
+use App\Services\ZeroTrust\ExternalSessionContext;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -35,6 +36,8 @@ class IncomingApplicationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::InboxArrowDown;
 
+    protected static ?int $navigationSort = 1;
+
     /**
      * Strict tenant isolation: [CHR] sees ONLY their active company's applications.
      */
@@ -42,7 +45,11 @@ class IncomingApplicationResource extends Resource
     {
         $user = auth('external')->user();
         $companyIds = $user
-            ? $user->companyContacts()->where('is_active', true)->pluck('company_id')->all()
+            ? $user->companyContacts()
+                ->where('is_active', true)
+                ->where('verification_status', VerificationStatus::Verified->value)
+                ->pluck('company_id')
+                ->all()
             : [];
 
         return parent::getEloquentQuery()->whereIn('company_id', $companyIds);
@@ -56,10 +63,13 @@ class IncomingApplicationResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('reference_no')->label('Ref No')->searchable(),
                 TextColumn::make('studentProfile.user.name')->label('Student')->searchable(),
+                TextColumn::make('studentProfile.nric')->label('NRIC')->copyable(),
                 TextColumn::make('studentProfile.programme.code')->label('Prog')->badge(),
+                TextColumn::make('contact.name')->label('PIC'),
                 TextColumn::make('opening.title')->label('Opening')->placeholder('General Application')->wrap(),
                 TextColumn::make('status')->badge()
                     ->color(fn (ApplicationStatus $state): string => match ($state) {
@@ -73,6 +83,11 @@ class IncomingApplicationResource extends Resource
                     ->wrap(),
             ])
             ->recordActions([
+                Action::make('cover_letter')
+                    ->label('Cover Letter')
+                    ->icon(Heroicon::DocumentText)
+                    ->color('gray')
+                    ->url(fn (Application $record): string => route('applications.cover-letter', $record), shouldOpenInNewTab: true),
                 Action::make('offer')
                     ->label('Offer Placement')
                     ->color('success')
@@ -86,8 +101,8 @@ class IncomingApplicationResource extends Resource
                         DateTimePicker::make('student_response_deadline')->required()->default(now()->addDays(7)),
                         Textarea::make('hr_remarks'),
                     ])
-                    ->action(function (Application $record, array $data, RespondToApplicationAction $action, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
-                        $session = $context->session();
+                    ->action(function (Application $record, array $data, RespondToApplicationAction $respondToApplication, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $sessionContext): void {
+                        $session = $sessionContext->session();
                         if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpAcceptance)) {
                             Notification::make()
                                 ->title('Step-Up OTP Required')
@@ -101,9 +116,39 @@ class IncomingApplicationResource extends Resource
                         }
 
                         try {
-                            $action->execute($record, auth('external')->user(), ApplicationStatus::Offered, $data);
+                            $respondToApplication->execute($record, auth('external')->user(), ApplicationStatus::Offered, $data);
                             $stepUp->consumeStepUp($session);
                             Notification::make()->title('Offer submitted & Step-Up OTP consumed')->success()->send();
+                        } catch (Throwable $e) {
+                            Notification::make()->title('Cannot respond')->body($e->getMessage())->danger()->send();
+                        }
+                    }),
+                Action::make('reject')
+                    ->label('Reject')
+                    ->color('danger')
+                    ->icon(Heroicon::XCircle)
+                    ->visible(fn (Application $record): bool => $record->status === ApplicationStatus::Submitted)
+                    ->schema([
+                        Textarea::make('hr_remarks')->label('Reason / Remarks')->maxLength(500),
+                    ])
+                    ->action(function (Application $record, array $data, RespondToApplicationAction $respondToApplication, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $sessionContext): void {
+                        $session = $sessionContext->session();
+                        if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpAcceptance)) {
+                            Notification::make()
+                                ->title('Step-Up OTP Required')
+                                ->body('Complete a fresh 6-digit Step-Up OTP verification before rejecting an application.')
+                                ->warning()
+                                ->persistent()
+                                ->send();
+                            redirect()->route('external.step-up.show', ['purpose' => OtpPurpose::StepUpAcceptance->value]);
+
+                            return;
+                        }
+
+                        try {
+                            $respondToApplication->execute($record, auth('external')->user(), ApplicationStatus::RejectedByCompany, $data);
+                            $stepUp->consumeStepUp($session);
+                            Notification::make()->title('Application rejected & Step-Up OTP consumed')->warning()->send();
                         } catch (Throwable $e) {
                             Notification::make()->title('Cannot respond')->body($e->getMessage())->danger()->send();
                         }

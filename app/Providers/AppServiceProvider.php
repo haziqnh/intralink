@@ -91,5 +91,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('document-download', fn (Request $request) => Limit::perMinute(30)->by(
             (string) (auth('external')->id() ?? auth('web')->id() ?? $request->ip())
         ));
+        RateLimiter::for('visitor-magic-link', fn (Request $request) => [
+            Limit::perMinutes(15, 3)->by(strtolower(trim((string) $request->input('email', ''))).'|'.$request->ip()),
+            Limit::perMinutes(15, 10)->by($request->ip()),
+        ]);
     }
 }

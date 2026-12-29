@@ -19,7 +19,6 @@ class CoverLetterPdfService
     /**
      * Generates an ECITIE2-style generic UTN formal Cover Letter PDF encrypted
      * at rest with chunked AES-256-GCM on the private disk.
-     * PDPA: Always prints masked NRIC (******-**-XXXX), never plaintext NRIC.
      */
     public function generateAndAttach(Application $application): Document
     {
@@ -43,7 +42,7 @@ class CoverLetterPdfService
             'universityName' => config('intralink.university_name'),
             'shortCode' => config('intralink.university_short_code'),
             'unitName' => config('intralink.unit_name'),
-            'maskedNric' => $application->studentProfile->masked_nric,
+            'nric' => $application->studentProfile->nric,
             'issuedDate' => now(config('intralink.display_timezone'))->format('d F Y'),
         ])->setPaper('a4');
 

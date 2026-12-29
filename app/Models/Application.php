@@ -35,6 +35,8 @@ class Application extends Model
         'hr_responded_by',
         'hr_responded_at',
         'student_responded_at',
+        'last_pic_notified_at',
+        'pic_notify_count',
     ];
 
     protected function casts(): array
@@ -50,6 +52,8 @@ class Application extends Model
             'student_response_deadline' => 'datetime',
             'hr_responded_at' => 'datetime',
             'student_responded_at' => 'datetime',
+            'last_pic_notified_at' => 'datetime',
+            'pic_notify_count' => 'integer',
         ];
     }
 

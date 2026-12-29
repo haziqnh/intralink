@@ -39,6 +39,7 @@ class PlacementResource extends Resource
             ->columns([
                 TextColumn::make('studentProfile.student_id_no')->label('Student ID')->searchable(),
                 TextColumn::make('studentProfile.user.name')->label('Student')->searchable(),
+                TextColumn::make('studentProfile.nric')->label('NRIC')->copyable(),
                 TextColumn::make('company.name')->label('Company')->wrap(),
                 TextColumn::make('usv.name')->label('USV')->placeholder('Unassigned'),
                 TextColumn::make('csvContact.name')->label('CSV')->placeholder('Pending'),

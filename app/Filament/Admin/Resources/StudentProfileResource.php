@@ -41,7 +41,7 @@ class StudentProfileResource extends Resource
                 TextColumn::make('user.name')->label('Name')->searchable()->sortable(),
                 TextColumn::make('programme.code')->label('Prog')->badge(),
                 TextColumn::make('cgpa')->sortable(),
-                TextColumn::make('masked_nric')->label('NRIC (Masked)'),
+                TextColumn::make('nric')->label('NRIC')->copyable(),
                 IconColumn::make('briefing_attended')->boolean()->label('Briefing'),
                 IconColumn::make('eligibility_override')->boolean()->label('Override'),
                 TextColumn::make('eligibility_state')

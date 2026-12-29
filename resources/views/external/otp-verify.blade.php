@@ -32,6 +32,9 @@
             <p class="mt-4 text-xs text-slate-500 text-center">
                 Attempts remaining: {{ max(0, $challenge->max_attempts - $challenge->attempts) }} / {{ $challenge->max_attempts }}
             </p>
+            <p class="mt-2 text-xs text-slate-500 text-center">
+                Link or OTP expired? <a href="{{ route('visitor') }}" class="text-amber-700 font-medium hover:underline">Request a new magic link</a>.
+            </p>
         </div>
     </div>
 </x-layouts.guest>

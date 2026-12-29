@@ -10,9 +10,12 @@ use App\Http\Controllers\Documents\DocumentDownloadController;
 use App\Http\Controllers\LandingController;
 use Illuminate\Support\Facades\Route;
 
-// Public ECITIE2-style 3-card landing & visitor guidance
+// Public ECITIE2-style 3-card landing & visitor guidance + self-service magic link recovery
 Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::get('/visitor', [LandingController::class, 'visitor'])->name('visitor');
+Route::post('/visitor/request-link', [LandingController::class, 'requestMagicLink'])
+    ->middleware('throttle:visitor-magic-link')
+    ->name('visitor.request-link');
 
 // Internal auth routes (web guard only — external users rejected)
 Route::middleware('guest:web')->group(function (): void {
@@ -30,9 +33,9 @@ Route::post('/demo/switch/{persona}', DemoSwitcherController::class)
     ->middleware('demo.switcher')
     ->name('demo.switch');
 
-// Cover Letter PDF download (authorized via ApplicationPolicy)
+// Cover Letter PDF inline preview (authorized via ApplicationPolicy for [S], [INTRA], [USV], [CHR], [CSV] PIC)
 Route::get('/applications/{application}/cover-letter', [CoverLetterController::class, 'download'])
-    ->middleware('auth:web')
+    ->middleware('auth:web,external')
     ->name('applications.cover-letter');
 
 // Private AES-256-GCM encrypted document streaming download (web or external guard)

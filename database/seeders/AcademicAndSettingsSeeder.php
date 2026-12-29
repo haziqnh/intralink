@@ -8,6 +8,7 @@ use App\Models\Institute;
 use App\Models\Programme;
 use App\Models\Semester;
 use App\Models\Skill;
+use App\Models\SystemSetting;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -82,5 +83,17 @@ class AcademicAndSettingsSeeder extends Seeder
                 ['name' => $name, 'category' => $category]
             );
         }
+
+        SystemSetting::query()->updateOrCreate(
+            ['setting_key' => 'applications.pic_notify_policy'],
+            [
+                'setting_group' => 'applications',
+                'value' => config('intralink.defaults.pic_notify_policy', [
+                    'cooldown_hours' => 24,
+                    'max_reminders' => 3,
+                ]),
+                'description' => 'Cooldown duration (hours) and maximum reminder cap for Student "Notify PIC" emails.',
+            ]
+        );
     }
 }

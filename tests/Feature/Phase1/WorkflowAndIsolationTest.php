@@ -219,13 +219,13 @@ it('blocks pending companies/contacts and enforces max_active_applications = 3',
         ->toThrow(DomainException::class, 'Maximum active applications (3)');
 });
 
-it('atomically locks out sibling applications when a student accepts one offer and masks NRIC in Cover Letter PDF', function () {
+it('atomically locks out sibling applications when a student accepts one offer and shows unmasked NRIC in Cover Letter PDF', function () {
     $nurul = StudentProfile::where('student_id_no', 'UTN202300102')->firstOrFail();
     $offeredApp = Application::where('reference_no', 'UTN/INTRA/2026-S2/0002')->firstOrFail();
     $siblingApp = Application::where('reference_no', 'UTN/INTRA/2026-S2/0003')->firstOrFail();
     $hafiz = User::where('email', 'hafiz.hr@sinarcyber.test')->firstOrFail();
 
-    // Generate Cover Letter PDF & assert raw NRIC is never embedded
+    // Generate Cover Letter PDF & assert unmasked NRIC is rendered while DB remains encrypted
     $html = view('pdf.cover-letter', [
         'application' => $offeredApp->load(['studentProfile.user', 'studentProfile.programme.institute', 'company', 'contact', 'semester', 'opening']),
         'student' => $nurul,
@@ -237,13 +237,18 @@ it('atomically locks out sibling applications when a student accepts one offer a
         'universityName' => config('intralink.university_name'),
         'shortCode' => config('intralink.university_short_code'),
         'unitName' => config('intralink.unit_name'),
-        'maskedNric' => $nurul->masked_nric,
+        'nric' => $nurul->nric,
         'issuedDate' => now()->format('d F Y'),
     ])->render();
 
-    expect($html)->toContain('******-**-6214')
-        ->and($html)->not->toContain('030822-14-6214')
+    expect($html)->toContain('030822-14-6214')
+        ->and($html)->not->toContain('******-**-6214')
         ->and($html)->not->toContain('UniKL');
+
+    $rawEncrypted = \Illuminate\Support\Facades\DB::table('student_profiles')
+        ->where('id', $nurul->id)
+        ->value('nric_encrypted');
+    expect($rawEncrypted)->not->toContain('030822-14-6214');
 
     $pdfBytes = app(CoverLetterPdfService::class)->streamBytes($offeredApp);
     expect(str_starts_with($pdfBytes, '%PDF-'))->toBeTrue();

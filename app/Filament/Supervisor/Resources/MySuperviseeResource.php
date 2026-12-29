@@ -45,6 +45,7 @@ class MySuperviseeResource extends Resource
         return $table->columns([
             TextColumn::make('studentProfile.student_id_no')->label('Student ID')->searchable(),
             TextColumn::make('studentProfile.user.name')->label('Student')->searchable(),
+            TextColumn::make('studentProfile.nric')->label('NRIC')->copyable(),
             TextColumn::make('studentProfile.programme.code')->label('Prog')->badge(),
             TextColumn::make('status')->badge(),
             TextColumn::make('start_date')->date('d M Y'),

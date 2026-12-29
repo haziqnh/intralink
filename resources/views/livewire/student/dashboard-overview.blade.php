@@ -38,9 +38,9 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white rounded-xl border border-slate-200 p-5">
-            <h2 class="font-bold text-slate-900">PDPA-Masked Profile Summary</h2>
+            <h2 class="font-bold text-slate-900">Profile Summary</h2>
             <dl class="mt-3 space-y-2 text-sm">
-                <div class="flex justify-between"><dt class="text-slate-500">NRIC</dt><dd class="font-mono">{{ $student->masked_nric }}</dd></div>
+                <div class="flex justify-between"><dt class="text-slate-500">NRIC</dt><dd class="font-mono">{{ $student->nric }}</dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Institute</dt><dd>{{ $student->programme->institute->name }}</dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Duration</dt><dd>{{ $student->programme->default_duration_weeks }} weeks</dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Manual Override</dt><dd>{{ $student->eligibility_override ? 'YES' : 'No' }}</dd></div>
