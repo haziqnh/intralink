@@ -34,12 +34,14 @@ use App\Services\Documents\CoverLetterPdfService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    Mail::fake();
     Storage::fake('private');
     $this->seed(DatabaseSeeder::class);
 });
@@ -97,14 +99,60 @@ it('enforces strict role and guard isolation across all 4 Filament panels and St
     $this->get('/usv')->assertOk();
     $this->get('/admin')->assertForbidden();
 
-    // External [CHR] can access /hr only; [CSV] can access /supervisor only
-    $this->actingAs($hr, 'external');
-    $this->get('/hr')->assertOk();
-    $this->get('/supervisor')->assertForbidden();
+    // External [CHR] can access /hr only with valid device-bound Zero-Trust session; [CSV] /supervisor only
+    $deviceCookie = bin2hex(random_bytes(32));
+    $ua = 'PestZeroTrustTestAgent/1.0';
+    $hrContact = CompanyContact::where('email', 'nadia.hr@nusantaracloud.test')->firstOrFail();
+    $hrToken = \App\Models\ExternalAccessToken::create([
+        'uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'user_id' => $hr->id, 'company_id' => $hrContact->company_id, 'contact_id' => $hrContact->id,
+        'role_scope' => 'company_hr', 'action_scope' => 'PORTAL_ACCESS', 'token_hash' => hash('sha256', 'hr-test-tok'),
+        'status' => \App\Enums\ExternalTokenStatus::Consumed, 'expires_at' => now()->addMinutes(15), 'consumed_at' => now(),
+    ]);
+    $hrExtSession = \App\Models\ExternalSession::create([
+        'uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'user_id' => $hr->id, 'company_id' => $hrContact->company_id, 'contact_id' => $hrContact->id,
+        'external_access_token_id' => $hrToken->id, 'laravel_session_id' => 'test-hr-sess',
+        'device_cookie_hash' => hash('sha256', $deviceCookie), 'ua_hash' => hash('sha256', strtolower($ua)),
+        'last_ip' => '127.0.0.1', 'idle_expires_at' => now()->addMinutes(30), 'absolute_expires_at' => now()->addHours(4),
+    ]);
 
-    $this->actingAs($csv, 'external');
-    $this->get('/supervisor')->assertOk();
-    $this->get('/hr')->assertForbidden();
+    $this->actingAs($hr, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $hrExtSession->uuid])
+        ->withCookie(config('intralink.security.device_cookie_name'), $deviceCookie)
+        ->withHeader('User-Agent', $ua)
+        ->get('/hr')->assertOk();
+    $this->actingAs($hr, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $hrExtSession->uuid])
+        ->withCookie(config('intralink.security.device_cookie_name'), $deviceCookie)
+        ->withHeader('User-Agent', $ua)
+        ->get('/supervisor')->assertForbidden();
+
+    $csvContact = CompanyContact::where('email', 'daniel.csv@nusantaracloud.test')->firstOrFail();
+    $csvToken = \App\Models\ExternalAccessToken::create([
+        'uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'user_id' => $csv->id, 'company_id' => $csvContact->company_id, 'contact_id' => $csvContact->id,
+        'role_scope' => 'company_supervisor', 'action_scope' => 'PORTAL_ACCESS', 'token_hash' => hash('sha256', 'csv-test-tok'),
+        'status' => \App\Enums\ExternalTokenStatus::Consumed, 'expires_at' => now()->addMinutes(15), 'consumed_at' => now(),
+    ]);
+    $csvExtSession = \App\Models\ExternalSession::create([
+        'uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'user_id' => $csv->id, 'company_id' => $csvContact->company_id, 'contact_id' => $csvContact->id,
+        'external_access_token_id' => $csvToken->id, 'laravel_session_id' => 'test-csv-sess',
+        'device_cookie_hash' => hash('sha256', $deviceCookie), 'ua_hash' => hash('sha256', strtolower($ua)),
+        'last_ip' => '127.0.0.1', 'idle_expires_at' => now()->addMinutes(30), 'absolute_expires_at' => now()->addHours(4),
+    ]);
+
+    $this->actingAs($csv, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $csvExtSession->uuid])
+        ->withCookie(config('intralink.security.device_cookie_name'), $deviceCookie)
+        ->withHeader('User-Agent', $ua)
+        ->get('/supervisor')->assertOk();
+    $this->actingAs($csv, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $csvExtSession->uuid])
+        ->withCookie(config('intralink.security.device_cookie_name'), $deviceCookie)
+        ->withHeader('User-Agent', $ua)
+        ->get('/hr')->assertForbidden();
 });
 
 it('never bypasses OTP login for external demo switcher personas and respects DEMO_SWITCHER_ENABLED', function () {

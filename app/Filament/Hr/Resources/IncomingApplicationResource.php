@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Hr\Resources;
 
 use App\Actions\Applications\RespondToApplicationAction;
+use App\Actions\ZeroTrust\VerifyStepUpOtpAction;
 use App\Enums\ApplicationStatus;
+use App\Enums\OtpPurpose;
+use App\Services\ZeroTrust\ExternalSessionContext;
 use App\Filament\Hr\Resources\IncomingApplicationResource\Pages\ManageIncomingApplications;
 use App\Models\Application;
 use BackedEnum;
@@ -83,10 +86,24 @@ class IncomingApplicationResource extends Resource
                         DateTimePicker::make('student_response_deadline')->required()->default(now()->addDays(7)),
                         Textarea::make('hr_remarks'),
                     ])
-                    ->action(function (Application $record, array $data, RespondToApplicationAction $action): void {
+                    ->action(function (Application $record, array $data, RespondToApplicationAction $action, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
+                        $session = $context->session();
+                        if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpAcceptance)) {
+                            Notification::make()
+                                ->title('Step-Up OTP Required')
+                                ->body('Complete a fresh 6-digit Step-Up OTP verification before submitting an Online Acceptance offer.')
+                                ->warning()
+                                ->persistent()
+                                ->send();
+                            redirect()->route('external.step-up.show', ['purpose' => OtpPurpose::StepUpAcceptance->value]);
+
+                            return;
+                        }
+
                         try {
                             $action->execute($record, auth('external')->user(), ApplicationStatus::Offered, $data);
-                            Notification::make()->title('Offer submitted')->success()->send();
+                            $stepUp->consumeStepUp($session);
+                            Notification::make()->title('Offer submitted & Step-Up OTP consumed')->success()->send();
                         } catch (Throwable $e) {
                             Notification::make()->title('Cannot respond')->body($e->getMessage())->danger()->send();
                         }

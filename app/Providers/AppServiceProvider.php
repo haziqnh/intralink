@@ -36,14 +36,18 @@ use App\Policies\LogbookMonthPolicy;
 use App\Policies\PlacementPolicy;
 use App\Policies\PolicyDocumentPolicy;
 use App\Policies\PresentationPolicy;
+use App\Services\ZeroTrust\ExternalSessionContext;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->scoped(ExternalSessionContext::class);
     }
 
     public function boot(): void
@@ -64,5 +68,14 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(ExternalAccessToken::class, ExternalAccessPolicy::class);
         Gate::policy(PolicyDocument::class, PolicyDocumentPolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
+
+        RateLimiter::for('external-link', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('external-otp', fn (Request $request) => [
+            Limit::perMinute(5)->by((string) $request->route('challenge').'|'.$request->ip()),
+            Limit::perMinutes(15, 20)->by($request->ip()),
+        ]);
+        RateLimiter::for('document-download', fn (Request $request) => Limit::perMinute(30)->by(
+            (string) (auth('external')->id() ?? auth('web')->id() ?? $request->ip())
+        ));
     }
 }

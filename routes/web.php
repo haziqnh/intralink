@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\DemoSwitcherController;
 use App\Http\Controllers\Auth\StaffLoginController;
 use App\Http\Controllers\Auth\StudentLoginController;
 use App\Http\Controllers\Documents\CoverLetterController;
+use App\Http\Controllers\Documents\DocumentDownloadController;
 use App\Http\Controllers\LandingController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,3 +34,8 @@ Route::post('/demo/switch/{persona}', DemoSwitcherController::class)
 Route::get('/applications/{application}/cover-letter', [CoverLetterController::class, 'download'])
     ->middleware('auth:web')
     ->name('applications.cover-letter');
+
+// Private AES-256-GCM encrypted document streaming download (web or external guard)
+Route::get('/documents/{document:uuid}/download', [DocumentDownloadController::class, 'download'])
+    ->middleware(['auth:web,external', 'throttle:document-download'])
+    ->name('documents.download');

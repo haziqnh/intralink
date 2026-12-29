@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers\Filament;
 
 use App\Http\Middleware\ApplySecurityHeaders;
+use App\Http\Middleware\EnforceExternalZeroTrustSession;
+use App\Http\Middleware\EnsureExternalCompanyScope;
 use App\Http\Middleware\EnsureUserActive;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -53,6 +55,8 @@ class HrPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 EnsureUserActive::class.':external',
+                EnforceExternalZeroTrustSession::class,
+                EnsureExternalCompanyScope::class,
             ]);
     }
 }
