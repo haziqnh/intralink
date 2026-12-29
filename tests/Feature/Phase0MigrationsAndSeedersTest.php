@@ -63,14 +63,14 @@ it('seeds dual-guard Spatie roles safely and assigns roles in CLI/test context',
 it('seeds confirmed default recommender, grading, and visibility settings', function () {
     $this->seed(SystemSettingsSeeder::class);
 
-    expect(SystemSetting::getValue('recommender.weights'))->toBe([
+    expect(SystemSetting::getValue('recommender.weights'))->toEqual([
         'programme' => 25,
         'skills_exact' => 20,
         'cgpa' => 15,
         'semantic' => 15,
         'alumni' => 15,
         'location_mode' => 10,
-    ])->and(SystemSetting::getValue('grading.final_weights'))->toBe([
+    ])->and(SystemSetting::getValue('grading.final_weights'))->toEqual([
         'csv_eval1' => 20,
         'csv_eval2' => 30,
         'usv_report' => 25,

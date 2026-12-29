@@ -13,6 +13,12 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesAndPermissionsSeeder::class,
             SystemSettingsSeeder::class,
+            AcademicAndSettingsSeeder::class,
+            RubricsSeeder::class,
+            DemoUsersAndStudentsSeeder::class,
+            DemoCompaniesAndOpeningsSeeder::class,
+            AlumniPlacementsSeeder::class,
+            ShowcaseWorkflowsSeeder::class,
         ]);
     }
 }
