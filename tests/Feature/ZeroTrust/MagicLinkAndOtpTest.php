@@ -158,3 +158,185 @@ it('locks OTP challenge after 5 failed attempts and provides pluggable TOTP stub
     expect(fn () => app(TotpChannel::class)->issueChallenge($danielContact->user, OtpPurpose::LoginMfa))
         ->toThrow(MfaDriverNotConfiguredException::class);
 });
+
+it('lazily resolves device-bound ExternalSessionContext for Livewire requests and returns to originating page after Step-Up OTP', function () {
+    $nadiaContact = CompanyContact::where('email', 'nadia.hr@nusantaracloud.test')->firstOrFail();
+    $nadiaUser = $nadiaContact->user;
+    $issued = app(IssueExternalMagicLinkAction::class)->execute($nadiaContact, UserRole::CompanyHr);
+    parse_str((string) parse_url($issued['signed_url'], PHP_URL_QUERY), $query);
+    $loginChallenge = app(ClickMagicLinkAction::class)->execute($issued['token']->uuid, (string) $query['token'], '127.0.0.1', 'UA/Livewire');
+
+    $loginCode = null;
+    Mail::assertSent(ExternalOtpMail::class, function (ExternalOtpMail $mail) use (&$loginCode) {
+        if ($mail->purpose === OtpPurpose::LoginMfa) {
+            $loginCode = $mail->code;
+
+            return true;
+        }
+
+        return false;
+    });
+
+    $res = app(VerifyLoginOtpAction::class)->execute($loginChallenge, (string) $loginCode, 'sess-lw', '127.0.0.1', 'UA/Livewire');
+    $extSession = $res['session'];
+    $fp = app(DeviceFingerprintService::class);
+
+    // 1. Step-Up OTP preserves originating /hr/incoming-applications return_to
+    $stepCode = null;
+    $this->actingAs($nadiaUser, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $extSession->uuid])
+        ->withCookie($fp->cookieName(), $res['device_cookie'])
+        ->withHeader('User-Agent', 'UA/Livewire')
+        ->get('/external/step-up/'.OtpPurpose::StepUpAcceptance->value.'?return_to='.urlencode('/hr/incoming-applications'))
+        ->assertOk()
+        ->assertSee('/hr/incoming-applications');
+
+    Mail::assertSent(ExternalOtpMail::class, function (ExternalOtpMail $mail) use (&$stepCode) {
+        if ($mail->purpose === OtpPurpose::StepUpAcceptance) {
+            $stepCode = $mail->code;
+
+            return true;
+        }
+
+        return false;
+    });
+
+    $stepChallenge = $extSession->otpChallenges()->where('purpose', OtpPurpose::StepUpAcceptance->value)->latest('id')->firstOrFail();
+
+    $this->actingAs($nadiaUser, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $extSession->uuid])
+        ->withCookie($fp->cookieName(), $res['device_cookie'])
+        ->withHeader('User-Agent', 'UA/Livewire')
+        ->post(route('external.step-up.verify', $stepChallenge->uuid), [
+            'code' => (string) $stepCode,
+            'return_to' => '/hr/incoming-applications',
+        ])
+        ->assertRedirect('/hr/incoming-applications');
+
+    // 2. Simulate Livewire update where middleware did NOT call ExternalSessionContext::set()
+    $req = \Illuminate\Http\Request::create('/livewire/update', 'POST');
+    $req->setLaravelSession(app('session.store'));
+    $req->session()->put('intralink_ext_session_uuid', $extSession->uuid);
+    $req->cookies->set($fp->cookieName(), $res['device_cookie']);
+    $req->headers->set('User-Agent', 'UA/Livewire');
+    app()->instance('request', $req);
+    \Illuminate\Support\Facades\Auth::guard('external')->setUser($nadiaUser);
+    app()->forgetScopedInstances();
+
+    $resolved = app(\App\Services\ZeroTrust\ExternalSessionContext::class)->session();
+    expect($resolved)->not->toBeNull()
+        ->and($resolved->id)->toBe($extSession->id)
+        ->and(app(VerifyStepUpOtpAction::class)->hasValidStepUp($resolved, OtpPurpose::StepUpAcceptance))->toBeTrue();
+
+    // 3. Tampered device cookie MUST still be rejected by lazy resolution
+    $badReq = \Illuminate\Http\Request::create('/livewire/update', 'POST');
+    $badReq->setLaravelSession(app('session.store'));
+    $badReq->session()->put('intralink_ext_session_uuid', $extSession->uuid);
+    $badReq->cookies->set($fp->cookieName(), 'tampered-cookie');
+    $badReq->headers->set('User-Agent', 'UA/Livewire');
+    app()->instance('request', $badReq);
+    app()->forgetScopedInstances();
+
+    expect(app(\App\Services\ZeroTrust\ExternalSessionContext::class)->session())->toBeNull();
+});
+
+it('auto-executes pending offer placement and evaluation submit payloads on Step-Up OTP verification', function () {
+    $nadiaContact = CompanyContact::where('email', 'nadia.hr@nusantaracloud.test')->firstOrFail();
+    $nadiaUser = $nadiaContact->user;
+    $fp = app(DeviceFingerprintService::class);
+
+    // Login as Nadia [CHR]
+    $issued = app(IssueExternalMagicLinkAction::class)->execute($nadiaContact, UserRole::CompanyHr);
+    parse_str((string) parse_url($issued['signed_url'], PHP_URL_QUERY), $query);
+    $loginChallenge = app(ClickMagicLinkAction::class)->execute($issued['token']->uuid, (string) $query['token'], '127.0.0.1', 'UA/Auto');
+    $loginCode = null;
+    Mail::assertSent(ExternalOtpMail::class, function (ExternalOtpMail $m) use (&$loginCode) {
+        if ($m->purpose === OtpPurpose::LoginMfa) {
+            $loginCode = $m->code;
+
+            return true;
+        }
+
+        return false;
+    });
+    $res = app(VerifyLoginOtpAction::class)->execute($loginChallenge, (string) $loginCode, 'sess-auto', '127.0.0.1', 'UA/Auto');
+    $extSession = $res['session'];
+
+    // Create a fresh SUBMITTED application addressed to Nusantara Cloud
+    $kavitha = \App\Models\StudentProfile::where('student_id_no', 'UTN202300104')->firstOrFail();
+    $app = \App\Models\Application::create([
+        'semester_id' => $kavitha->semester_id,
+        'student_profile_id' => $kavitha->id,
+        'company_id' => $nadiaContact->company_id,
+        'contact_id' => $nadiaContact->id,
+        'reference_no' => 'UTN/INTRA/TEST/AUTO01',
+        'duration_weeks' => 24,
+        'status' => \App\Enums\ApplicationStatus::Submitted,
+    ]);
+
+    $pendingPayload = [
+        'purpose' => OtpPurpose::StepUpAcceptance->value,
+        'type' => 'application_response',
+        'payload' => [
+            'application_id' => $app->id,
+            'decision' => \App\Enums\ApplicationStatus::Offered->value,
+            'data' => [
+                'hr_facilities_provided' => true,
+                'hr_accommodation_provided' => false,
+                'hr_allowance_amount' => 1500,
+                'hr_allowance_frequency' => 'MONTHLY',
+                'hr_report_same_address' => true,
+                'student_response_deadline' => now()->addDays(7)->toDateTimeString(),
+                'hr_remarks' => 'Welcome aboard!',
+            ],
+        ],
+        'return_to' => '/hr/incoming-applications',
+        'summary' => "Offer Placement for Kavitha ({$app->reference_no})",
+        'expires_at' => now()->addMinutes(10)->toIso8601String(),
+    ];
+
+    Mail::fake();
+
+    $this->actingAs($nadiaUser, 'external')
+        ->withSession([
+            'intralink_ext_session_uuid' => $extSession->uuid,
+            \App\Services\ZeroTrust\PendingStepUpActionService::SESSION_KEY => $pendingPayload,
+        ])
+        ->withCookie($fp->cookieName(), $res['device_cookie'])
+        ->withHeader('User-Agent', 'UA/Auto')
+        ->get('/external/step-up/'.OtpPurpose::StepUpAcceptance->value)
+        ->assertOk()
+        ->assertSee('automatically')
+        ->assertSee($app->reference_no);
+
+    $stepCode = null;
+    Mail::assertSent(ExternalOtpMail::class, function (ExternalOtpMail $m) use (&$stepCode) {
+        if ($m->purpose === OtpPurpose::StepUpAcceptance) {
+            $stepCode = $m->code;
+
+            return true;
+        }
+
+        return false;
+    });
+    $stepChallenge = $extSession->otpChallenges()->where('purpose', OtpPurpose::StepUpAcceptance->value)->latest('id')->firstOrFail();
+
+    $this->actingAs($nadiaUser, 'external')
+        ->withSession([
+            'intralink_ext_session_uuid' => $extSession->uuid,
+            \App\Services\ZeroTrust\PendingStepUpActionService::SESSION_KEY => $pendingPayload,
+        ])
+        ->withCookie($fp->cookieName(), $res['device_cookie'])
+        ->withHeader('User-Agent', 'UA/Auto')
+        ->post(route('external.step-up.verify', $stepChallenge->uuid), [
+            'code' => (string) $stepCode,
+        ])
+        ->assertRedirect('/hr/incoming-applications')
+        ->assertSessionMissing(\App\Services\ZeroTrust\PendingStepUpActionService::SESSION_KEY);
+
+    $app->refresh();
+    expect($app->status)->toBe(\App\Enums\ApplicationStatus::Offered)
+        ->and((float) $app->hr_allowance_amount)->toBe(1500.0)
+        ->and($app->hr_remarks)->toBe('Welcome aboard!')
+        ->and(app(VerifyStepUpOtpAction::class)->hasValidStepUp($extSession->refresh(), OtpPurpose::StepUpAcceptance))->toBeFalse();
+});

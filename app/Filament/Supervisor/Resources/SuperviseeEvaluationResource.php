@@ -13,6 +13,7 @@ use App\Filament\Supervisor\Resources\SuperviseeEvaluationResource\Pages\ManageS
 use App\Models\Evaluation;
 use App\Models\EvaluationRubric;
 use App\Services\ZeroTrust\ExternalSessionContext;
+use App\Services\ZeroTrust\PendingStepUpActionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -91,21 +92,36 @@ class SuperviseeEvaluationResource extends Resource
 
                         return $fields;
                     })
-                    ->action(function (Evaluation $record, array $data, SubmitEvaluationAction $submitAction, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
-                        $session = $context->session();
-                        if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpEvaluation)) {
-                            Notification::make()->title('Step-Up OTP Required')->body('Verify a fresh 6-digit OTP to submit this evaluation.')->warning()->persistent()->send();
-                            redirect()->route('external.step-up.show', ['purpose' => OtpPurpose::StepUpEvaluation->value]);
-
-                            return;
-                        }
-
+                    ->action(function (Evaluation $record, array $data, SubmitEvaluationAction $submitAction, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context, PendingStepUpActionService $pendingActions): void {
                         $scores = [];
                         foreach ($data as $key => $val) {
                             if (str_starts_with($key, 'score_')) {
                                 $rubricId = (int) substr($key, 6);
                                 $scores[$rubricId] = ['score' => (float) $val];
                             }
+                        }
+
+                        $session = $context->session();
+                        if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpEvaluation)) {
+                            $pendingActions->store(
+                                purpose: OtpPurpose::StepUpEvaluation,
+                                type: 'evaluation_submit',
+                                payload: [
+                                    'evaluation_id' => $record->id,
+                                    'scores' => $scores,
+                                    'supervisor_remark' => (string) $data['supervisor_remark'],
+                                    'recommendation_improvement' => (string) $data['recommendation_improvement'],
+                                ],
+                                returnTo: '/supervisor/supervisee-evaluations',
+                                summary: "Submit & lock {$record->eval_type->value} for {$record->placement->studentProfile->user->name}",
+                            );
+
+                            redirect()->route('external.step-up.show', [
+                                'purpose' => OtpPurpose::StepUpEvaluation->value,
+                                'return_to' => '/supervisor/supervisee-evaluations',
+                            ]);
+
+                            return;
                         }
 
                         try {
@@ -123,11 +139,24 @@ class SuperviseeEvaluationResource extends Resource
                     ->schema([
                         Textarea::make('justification_reason')->label('Justification Reason (min 20 chars)')->required()->minLength(20),
                     ])
-                    ->action(function (Evaluation $record, array $data, RequestEvaluationAmendmentAction $amendmentAction, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
+                    ->action(function (Evaluation $record, array $data, RequestEvaluationAmendmentAction $amendmentAction, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context, PendingStepUpActionService $pendingActions): void {
                         $session = $context->session();
                         if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpAmendment)) {
-                            Notification::make()->title('Step-Up OTP Required')->body('Verify a fresh 6-digit OTP before requesting an amendment.')->warning()->persistent()->send();
-                            redirect()->route('external.step-up.show', ['purpose' => OtpPurpose::StepUpAmendment->value]);
+                            $pendingActions->store(
+                                purpose: OtpPurpose::StepUpAmendment,
+                                type: 'evaluation_amendment',
+                                payload: [
+                                    'evaluation_id' => $record->id,
+                                    'justification_reason' => (string) $data['justification_reason'],
+                                ],
+                                returnTo: '/supervisor/supervisee-evaluations',
+                                summary: "Request unlock/amendment for {$record->eval_type->value} ({$record->placement->studentProfile->user->name})",
+                            );
+
+                            redirect()->route('external.step-up.show', [
+                                'purpose' => OtpPurpose::StepUpAmendment->value,
+                                'return_to' => '/supervisor/supervisee-evaluations',
+                            ]);
 
                             return;
                         }

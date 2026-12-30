@@ -12,6 +12,7 @@ use App\Enums\VerificationStatus;
 use App\Filament\Hr\Resources\IncomingApplicationResource\Pages\ManageIncomingApplications;
 use App\Models\Application;
 use App\Services\ZeroTrust\ExternalSessionContext;
+use App\Services\ZeroTrust\PendingStepUpActionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -101,16 +102,25 @@ class IncomingApplicationResource extends Resource
                         DateTimePicker::make('student_response_deadline')->required()->default(now()->addDays(7)),
                         Textarea::make('hr_remarks'),
                     ])
-                    ->action(function (Application $record, array $data, RespondToApplicationAction $respondToApplication, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $sessionContext): void {
+                    ->action(function (Application $record, array $data, RespondToApplicationAction $respondToApplication, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $sessionContext, PendingStepUpActionService $pendingActions): void {
                         $session = $sessionContext->session();
                         if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpAcceptance)) {
-                            Notification::make()
-                                ->title('Step-Up OTP Required')
-                                ->body('Complete a fresh 6-digit Step-Up OTP verification before submitting an Online Acceptance offer.')
-                                ->warning()
-                                ->persistent()
-                                ->send();
-                            redirect()->route('external.step-up.show', ['purpose' => OtpPurpose::StepUpAcceptance->value]);
+                            $pendingActions->store(
+                                purpose: OtpPurpose::StepUpAcceptance,
+                                type: 'application_response',
+                                payload: [
+                                    'application_id' => $record->id,
+                                    'decision' => ApplicationStatus::Offered->value,
+                                    'data' => $data,
+                                ],
+                                returnTo: '/hr/incoming-applications',
+                                summary: "Offer Placement for {$record->studentProfile->user->name} ({$record->reference_no})",
+                            );
+
+                            redirect()->route('external.step-up.show', [
+                                'purpose' => OtpPurpose::StepUpAcceptance->value,
+                                'return_to' => '/hr/incoming-applications',
+                            ]);
 
                             return;
                         }
@@ -131,16 +141,25 @@ class IncomingApplicationResource extends Resource
                     ->schema([
                         Textarea::make('hr_remarks')->label('Reason / Remarks')->maxLength(500),
                     ])
-                    ->action(function (Application $record, array $data, RespondToApplicationAction $respondToApplication, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $sessionContext): void {
+                    ->action(function (Application $record, array $data, RespondToApplicationAction $respondToApplication, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $sessionContext, PendingStepUpActionService $pendingActions): void {
                         $session = $sessionContext->session();
                         if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpAcceptance)) {
-                            Notification::make()
-                                ->title('Step-Up OTP Required')
-                                ->body('Complete a fresh 6-digit Step-Up OTP verification before rejecting an application.')
-                                ->warning()
-                                ->persistent()
-                                ->send();
-                            redirect()->route('external.step-up.show', ['purpose' => OtpPurpose::StepUpAcceptance->value]);
+                            $pendingActions->store(
+                                purpose: OtpPurpose::StepUpAcceptance,
+                                type: 'application_response',
+                                payload: [
+                                    'application_id' => $record->id,
+                                    'decision' => ApplicationStatus::RejectedByCompany->value,
+                                    'data' => $data,
+                                ],
+                                returnTo: '/hr/incoming-applications',
+                                summary: "Reject Application {$record->reference_no} ({$record->studentProfile->user->name})",
+                            );
+
+                            redirect()->route('external.step-up.show', [
+                                'purpose' => OtpPurpose::StepUpAcceptance->value,
+                                'return_to' => '/hr/incoming-applications',
+                            ]);
 
                             return;
                         }
