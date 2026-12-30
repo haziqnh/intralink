@@ -6,11 +6,15 @@ namespace App\Actions\Applications;
 
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
+use App\Services\Audit\HashChainedAuditService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class AcceptStudentOfferAction
 {
+    public function __construct(
+        private readonly HashChainedAuditService $audit
+    ) {}
     /**
      * Atomically accepts one OFFERED application and locks out all sibling
      * SUBMITTED/OFFERED applications for the same student & semester.
@@ -45,6 +49,14 @@ class AcceptStudentOfferAction
                 'student_responded_at' => now(),
             ])->save();
 
+            $this->audit->record(
+                eventType: 'application.accepted',
+                subjectType: 'Application',
+                subjectId: $target->id,
+                before: ['status' => ApplicationStatus::Offered->value],
+                after: ['status' => ApplicationStatus::AcceptedByStudent->value],
+            );
+
             $lockedOutCount = 0;
 
             foreach ($siblings as $sibling) {
@@ -53,9 +65,18 @@ class AcceptStudentOfferAction
                 }
 
                 if ($sibling->status->isActive()) {
+                    $prev = $sibling->status->value;
                     $sibling->forceFill([
                         'status' => ApplicationStatus::LockedOut,
                     ])->save();
+                    $this->audit->record(
+                        eventType: 'application.locked_out',
+                        subjectType: 'Application',
+                        subjectId: $sibling->id,
+                        before: ['status' => $prev],
+                        after: ['status' => ApplicationStatus::LockedOut->value],
+                        reason: "Sibling offer {$target->reference_no} accepted.",
+                    );
                     $lockedOutCount++;
                 }
             }

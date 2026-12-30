@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Livewire\Student\AppealsManager;
 use App\Livewire\Student\ApplicationsManager;
 use App\Livewire\Student\BriefingList;
 use App\Livewire\Student\CompanyDirectoryAndRequest;
 use App\Livewire\Student\DashboardOverview;
+use App\Livewire\Student\IndustrialReportUploader;
 use App\Livewire\Student\LogbookEntryEditor;
+use App\Livewire\Student\MonthlySummaryManager;
+use App\Livewire\Student\PresentationAndGradesView;
 use App\Livewire\Student\ReportDutyForm;
+use App\Livewire\Student\SmartRecommenderBoard;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('student')
@@ -21,35 +26,11 @@ Route::prefix('student')
         Route::get('/applications', ApplicationsManager::class)->name('applications');
         Route::get('/report-duty', ReportDutyForm::class)->name('report-duty');
         Route::get('/logbook', LogbookEntryEditor::class)->name('logbook');
+        Route::get('/monthly-summary', MonthlySummaryManager::class)->name('monthly-summary');
+        Route::view('/policy-assistant', 'student.policy-assistant')->name('policy-assistant');
 
-        // Clean Phase 3–5 navigation placeholders so zero 404 links exist in Phase 1
-        Route::view('/recommendations', 'student.placeholder', [
-            'title' => 'Smart Internship Recommender & Fit Score',
-            'phase' => 'Phase 4',
-            'description' => 'Hybrid 6-factor explainable Fit Score matching (Programme 25%, Skills 20%, CGPA 15%, Semantic 15%, Alumni 15%, Location/Mode 10%) is scheduled for Phase 4.',
-        ])->name('recommendations');
-
-        Route::view('/policy-assistant', 'student.placeholder', [
-            'title' => '24/7 INTRA Policy Assistant (RAG)',
-            'phase' => 'Phase 3',
-            'description' => 'MySQL 8 FULLTEXT + local Ollama cosine RAG chatbot with citations and anti-hallucination refusal is scheduled for Phase 3.',
-        ])->name('policy-assistant');
-
-        Route::view('/appeals', 'student.placeholder', [
-            'title' => 'Appeals & Requests',
-            'phase' => 'Phase 5',
-            'description' => 'Student appeal submission and Unit INTRA decision UI is scheduled for Phase 5. Seeded appeals are already visible in Unit INTRA (/admin).',
-        ])->name('appeals');
-
-        Route::view('/industrial-report', 'student.placeholder', [
-            'title' => 'Industrial Report Upload',
-            'phase' => 'Phase 2 / Phase 5',
-            'description' => 'Encrypted AES-256-GCM Industrial Report PDF upload and versioning activates in Phase 2/5.',
-        ])->name('industrial-report');
-
-        Route::view('/presentation', 'student.placeholder', [
-            'title' => 'Presentation Schedule & Final Results',
-            'phase' => 'Phase 5',
-            'description' => 'Read-only presentation schedule and final grade release view (CSV evaluation scores and remarks remain hidden until GRADED) activates in Phase 5.',
-        ])->name('presentation');
+        Route::get('/recommendations', SmartRecommenderBoard::class)->name('recommendations');
+        Route::get('/appeals', AppealsManager::class)->name('appeals');
+        Route::get('/industrial-report', IndustrialReportUploader::class)->name('industrial-report');
+        Route::get('/presentation', PresentationAndGradesView::class)->name('presentation');
     });

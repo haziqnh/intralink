@@ -68,8 +68,8 @@
             <td>{{ $student->student_id_no }}</td>
         </tr>
         <tr>
-            <th>NRIC (PDPA Masked)</th>
-            <td>{{ $maskedNric }}</td>
+            <th>NRIC</th>
+            <td>{{ $nric ?? $student->nric }}</td>
         </tr>
         <tr>
             <th>Institute</th>
@@ -112,7 +112,7 @@
 
     <div class="footer">
         This is a computer-generated formal letter issued via INTRALink. No signature is required.
-        Personal identification numbers are masked in compliance with Malaysia PDPA 2010 / Act A1727.
+        Intended solely for the authorized recipient organization for Industrial Training placement processing.
     </div>
 </body>
 </html>

@@ -4,29 +4,42 @@ declare(strict_types=1);
 
 namespace App\Actions\Applications;
 
+use App\Actions\Companies\ProvisionApplicationPicAction;
+use App\Actions\ZeroTrust\IssueExternalMagicLinkAction;
 use App\Enums\ApplicationStatus;
+use App\Enums\UserRole;
+use App\Mail\ApplicationSubmittedToPicMail;
 use App\Models\Application;
 use App\Models\Company;
 use App\Models\CompanyContact;
 use App\Models\InternshipOpening;
 use App\Models\StudentProfile;
+use App\Services\Audit\HashChainedAuditService;
 use App\Services\Documents\CoverLetterPdfService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 class SubmitApplicationAction
 {
     public function __construct(
-        private readonly CoverLetterPdfService $coverLetterPdfService
+        private readonly CoverLetterPdfService $coverLetterPdfService,
+        private readonly ProvisionApplicationPicAction $provisionPic,
+        private readonly IssueExternalMagicLinkAction $issueMagicLink,
+        private readonly HashChainedAuditService $audit,
     ) {}
 
+    /**
+     * @param  array{name: string, email: string, job_title: string, phone: string, pic_role: string}|null  $newPicData
+     */
     public function execute(
         StudentProfile $student,
         Company $company,
-        CompanyContact $contact,
-        ?InternshipOpening $opening = null
+        ?CompanyContact $contact = null,
+        ?InternshipOpening $opening = null,
+        ?array $newPicData = null,
     ): Application {
-        $student->loadMissing(['programme', 'semester']);
+        $student->loadMissing(['programme', 'semester', 'user']);
         $semester = $student->semester;
 
         // Gate 1: Eligibility check (CGPA + briefing ATTEND or manual override)
@@ -39,12 +52,15 @@ class SubmitApplicationAction
             throw new DomainException('The semester application window is currently closed.');
         }
 
-        // Gate 3: Verified company & active verified contact person
+        // Gate 3: Verified company
         if (! $company->isVerified()) {
             throw new DomainException('This company is not yet verified by Unit INTRA and cannot receive applications.');
         }
 
-        if ($contact->company_id !== $company->id || ! $contact->isVerifiedAndActive()) {
+        // Resolve contact: either student-entered new PIC (auto-provisioned) or existing verified contact
+        if ($newPicData !== null) {
+            $contact = $this->provisionPic->execute($company, $student->user, $newPicData);
+        } elseif (! $contact || $contact->company_id !== $company->id || ! $contact->isVerifiedAndActive()) {
             throw new DomainException('The selected contact person is pending verification or inactive.');
         }
 
@@ -116,8 +132,51 @@ class SubmitApplicationAction
             ]);
         });
 
-        // Generate ECITIE2 Cover Letter PDF with PDPA-masked NRIC
+        // Generate ECITIE2 Cover Letter PDF (encrypted at rest on private disk)
         $this->coverLetterPdfService->generateAndAttach($application);
+        $pdfBytes = $this->coverLetterPdfService->streamBytes($application);
+
+        // Issue signed Zero-Trust magic link for PIC & send formal application email with PDF attachment
+        $contact->loadMissing('user');
+        if ($contact->user && $contact->user->is_external) {
+            $roleScope = $contact->user->hasRole(UserRole::CompanyHr->value, 'external')
+                ? UserRole::CompanyHr
+                : UserRole::CompanySupervisor;
+
+            $issued = $this->issueMagicLink->execute(
+                contact: $contact,
+                roleScope: $roleScope,
+                actionScope: 'APPLICATION_REVIEW',
+                issuedBy: $student->user,
+                sendDefaultMail: false,
+            );
+
+            $application->loadMissing(['studentProfile.user', 'studentProfile.programme', 'company', 'contact', 'semester', 'opening']);
+
+            Mail::to($contact->user->email)->send(new ApplicationSubmittedToPicMail(
+                application: $application,
+                signedUrl: $issued['signed_url'],
+                ttlMinutes: (int) config('intralink.security.external_token_ttl_minutes', 15),
+                coverLetterPdfBytes: $pdfBytes,
+                isReminder: false,
+            ));
+
+            $application->forceFill(['last_pic_notified_at' => now()])->save();
+        }
+
+        $this->audit->record(
+            eventType: 'application.submitted',
+            subjectType: 'Application',
+            subjectId: $application->id,
+            after: [
+                'reference_no' => $application->reference_no,
+                'company_id' => $company->id,
+                'contact_id' => $contact->id,
+                'internship_opening_id' => $opening?->id,
+                'status' => ApplicationStatus::Submitted->value,
+            ],
+            actor: $student->user,
+        );
 
         return $application->refresh();
     }

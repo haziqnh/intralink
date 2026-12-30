@@ -12,11 +12,16 @@ use App\Models\InternshipOpening;
 use App\Models\Placement;
 use App\Models\ReportDuty;
 use App\Models\User;
+use App\Services\Audit\HashChainedAuditService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class ConfirmPlacementAction
 {
+    public function __construct(
+        private readonly HashChainedAuditService $audit
+    ) {}
+
     public function execute(Application $application, User $admin): Placement
     {
         return DB::transaction(function () use ($application, $admin): Placement {
@@ -56,6 +61,19 @@ class ConfirmPlacementAction
             ReportDuty::query()->create([
                 'placement_id' => $placement->id,
             ]);
+
+            $this->audit->record(
+                eventType: 'placement.confirmed',
+                subjectType: 'Placement',
+                subjectId: $placement->id,
+                after: [
+                    'application_id' => $lockedApp->id,
+                    'reference_no' => $lockedApp->reference_no,
+                    'company_id' => $lockedApp->company_id,
+                    'status' => PlacementStatus::Confirmed->value,
+                ],
+                actor: $admin,
+            );
 
             return $placement;
         });

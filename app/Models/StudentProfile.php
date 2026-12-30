@@ -64,6 +64,11 @@ class StudentProfile extends Model
         return '******-**-'.$this->nric_last4;
     }
 
+    public function getNricAttribute(): ?string
+    {
+        return $this->nric_encrypted;
+    }
+
     public function isEligibleForApplication(): bool
     {
         if ($this->eligibility_override) {

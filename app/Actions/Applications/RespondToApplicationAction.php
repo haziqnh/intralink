@@ -7,12 +7,17 @@ namespace App\Actions\Applications;
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\User;
+use App\Services\Audit\HashChainedAuditService;
 use DomainException;
 use InvalidArgumentException;
 
 class RespondToApplicationAction
 {
     public const LOCKED_OUT_MESSAGE = 'The student has already accepted an offer from another company. Please contact Unit INTRA for further inquiry.';
+
+    public function __construct(
+        private readonly HashChainedAuditService $audit
+    ) {}
 
     /**
      * @param  array<string, mixed>  $offerData
@@ -54,6 +59,22 @@ class RespondToApplicationAction
         }
 
         $application->forceFill($payload)->save();
+
+        $this->audit->record(
+            eventType: $decision === ApplicationStatus::Offered
+                ? 'application.offered'
+                : 'application.rejected_by_company',
+            subjectType: 'Application',
+            subjectId: $application->id,
+            before: ['status' => ApplicationStatus::Submitted->value],
+            after: [
+                'status' => $decision->value,
+                'reference_no' => $application->reference_no,
+                'company_id' => $application->company_id,
+            ],
+            reason: isset($offerData['hr_remarks']) ? (string) $offerData['hr_remarks'] : null,
+            actor: $hrUser,
+        );
 
         return $application->refresh();
     }

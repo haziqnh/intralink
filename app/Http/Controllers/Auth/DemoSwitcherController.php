@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\ZeroTrust\IssueExternalMagicLinkAction;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\CompanyContact;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,21 +15,34 @@ use Illuminate\Support\Facades\Auth;
 
 class DemoSwitcherController extends Controller
 {
-    public function __invoke(Request $request, string $persona): RedirectResponse
+    public function __invoke(Request $request, string $persona, IssueExternalMagicLinkAction $issuer): RedirectResponse
     {
         $externalPersonas = [
-            'chr_nadia' => 'nadia.hr@nusantaracloud.test',
-            'chr_hafiz' => 'hafiz.hr@sinarcyber.test',
-            'csv_daniel' => 'daniel.csv@nusantaracloud.test',
+            'chr_nadia' => ['email' => 'nadia.hr@nusantaracloud.test', 'role' => UserRole::CompanyHr],
+            'chr_hafiz' => ['email' => 'hafiz.hr@sinarcyber.test', 'role' => UserRole::CompanyHr],
+            'csv_daniel' => ['email' => 'daniel.csv@nusantaracloud.test', 'role' => UserRole::CompanySupervisor],
         ];
 
-        // Confirmed Decision #4: External personas NEVER bypass OTP login.
+        // Confirmed Decision #4: Authentic Mailpit flow — NEVER bypass OTP login.
         if (isset($externalPersonas[$persona])) {
+            $spec = $externalPersonas[$persona];
+            $contact = CompanyContact::query()
+                ->where('email', $spec['email'])
+                ->where('is_active', true)
+                ->firstOrFail();
+
+            $issued = $issuer->execute(
+                contact: $contact,
+                roleScope: $spec['role'],
+                actionScope: 'DEMO_PORTAL_ACCESS',
+            );
+
             return redirect()
                 ->route('visitor')
                 ->with('status', sprintf(
-                    'External Zero-Trust access for %s never uses a password or one-click bypass. Signed 15-minute magic link + Mailpit OTP dispatch is implemented in Phase 2.',
-                    $externalPersonas[$persona]
+                    'Fresh 15-minute signed magic link sent to %s! Open Mailpit (http://127.0.0.1:8025), click the link, and enter the 6-digit Email OTP (expires %s).',
+                    $spec['email'],
+                    $issued['token']->expires_at->timezone(config('intralink.display_timezone'))->format('H:i:s')
                 ));
         }
 

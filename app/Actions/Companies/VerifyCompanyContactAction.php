@@ -12,11 +12,15 @@ use App\Enums\VerificationStatus;
 use App\Models\CompanyContact;
 use App\Models\MfaDevice;
 use App\Models\User;
+use App\Services\Audit\HashChainedAuditService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class VerifyCompanyContactAction
 {
+    public function __construct(
+        private readonly HashChainedAuditService $audit
+    ) {}
     public function execute(
         CompanyContact $contact,
         User $admin,
@@ -93,6 +97,16 @@ class VerifyCompanyContactAction
                 'verified_by' => $admin->id,
                 'verified_at' => now(),
             ])->save();
+
+            $this->audit->record(
+                eventType: 'company_contact.verified',
+                subjectType: 'CompanyContact',
+                subjectId: $contact->id,
+                before: ['verification_status' => 'PENDING', 'is_active' => false],
+                after: ['verification_status' => 'VERIFIED', 'is_active' => true, 'role' => $role->value],
+                reason: $remark ? trim($remark) : null,
+                actor: $admin,
+            );
 
             return $contact->refresh();
         });

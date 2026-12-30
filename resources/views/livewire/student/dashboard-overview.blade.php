@@ -38,9 +38,9 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white rounded-xl border border-slate-200 p-5">
-            <h2 class="font-bold text-slate-900">PDPA-Masked Profile Summary</h2>
+            <h2 class="font-bold text-slate-900">Profile Summary</h2>
             <dl class="mt-3 space-y-2 text-sm">
-                <div class="flex justify-between"><dt class="text-slate-500">NRIC</dt><dd class="font-mono">{{ $student->masked_nric }}</dd></div>
+                <div class="flex justify-between"><dt class="text-slate-500">NRIC</dt><dd class="font-mono">{{ $student->nric }}</dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Institute</dt><dd>{{ $student->programme->institute->name }}</dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Duration</dt><dd>{{ $student->programme->default_duration_weeks }} weeks</dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Manual Override</dt><dd>{{ $student->eligibility_override ? 'YES' : 'No' }}</dd></div>
@@ -53,7 +53,36 @@
                 <a href="{{ route('student.applications') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Applications &amp; Cover Letter</a>
                 <a href="{{ route('student.report-duty') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Report Duty Form</a>
                 <a href="{{ route('student.logbook') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">E-Logbook (4-Week Cycles)</a>
+                <a href="{{ route('student.monthly-summary') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Monthly Summary (AI)</a>
+                <a href="{{ route('student.industrial-report') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Industrial Report (PDF)</a>
+                <a href="{{ route('student.presentation') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Presentation &amp; Results</a>
+                <a href="{{ route('student.appeals') }}" class="rounded-lg border border-slate-200 p-3 hover:bg-slate-50 font-medium text-slate-700">Appeals &amp; Requests</a>
             </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+        <div>
+            <h2 class="font-bold text-slate-900">Career Interests</h2>
+            <p class="text-xs text-slate-500">Describe the roles, domains, or technologies you are interested in. Used by the Smart Internship Recommender.</p>
+        </div>
+
+        @if($profileFlash)
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{{ $profileFlash }}</div>
+        @endif
+        @error('careerInterests')
+            <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{{ $message }}</div>
+        @enderror
+
+        <textarea wire:model="careerInterests" rows="3" maxlength="1000"
+                  placeholder="e.g., Backend web development with Laravel, cloud infrastructure, cybersecurity auditing..."
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"></textarea>
+
+        <div class="flex justify-end">
+            <button wire:click="saveCareerInterests" type="button"
+                    class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2">
+                Save Career Interests
+            </button>
         </div>
     </div>
 </div>

@@ -34,12 +34,14 @@ use App\Services\Documents\CoverLetterPdfService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    Mail::fake();
     Storage::fake('private');
     $this->seed(DatabaseSeeder::class);
 });
@@ -97,14 +99,60 @@ it('enforces strict role and guard isolation across all 4 Filament panels and St
     $this->get('/usv')->assertOk();
     $this->get('/admin')->assertForbidden();
 
-    // External [CHR] can access /hr only; [CSV] can access /supervisor only
-    $this->actingAs($hr, 'external');
-    $this->get('/hr')->assertOk();
-    $this->get('/supervisor')->assertForbidden();
+    // External [CHR] can access /hr only with valid device-bound Zero-Trust session; [CSV] /supervisor only
+    $deviceCookie = bin2hex(random_bytes(32));
+    $ua = 'PestZeroTrustTestAgent/1.0';
+    $hrContact = CompanyContact::where('email', 'nadia.hr@nusantaracloud.test')->firstOrFail();
+    $hrToken = \App\Models\ExternalAccessToken::create([
+        'uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'user_id' => $hr->id, 'company_id' => $hrContact->company_id, 'contact_id' => $hrContact->id,
+        'role_scope' => 'company_hr', 'action_scope' => 'PORTAL_ACCESS', 'token_hash' => hash('sha256', 'hr-test-tok'),
+        'status' => \App\Enums\ExternalTokenStatus::Consumed, 'expires_at' => now()->addMinutes(15), 'consumed_at' => now(),
+    ]);
+    $hrExtSession = \App\Models\ExternalSession::create([
+        'uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'user_id' => $hr->id, 'company_id' => $hrContact->company_id, 'contact_id' => $hrContact->id,
+        'external_access_token_id' => $hrToken->id, 'laravel_session_id' => 'test-hr-sess',
+        'device_cookie_hash' => hash('sha256', $deviceCookie), 'ua_hash' => hash('sha256', strtolower($ua)),
+        'last_ip' => '127.0.0.1', 'idle_expires_at' => now()->addMinutes(30), 'absolute_expires_at' => now()->addHours(4),
+    ]);
 
-    $this->actingAs($csv, 'external');
-    $this->get('/supervisor')->assertOk();
-    $this->get('/hr')->assertForbidden();
+    $this->actingAs($hr, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $hrExtSession->uuid])
+        ->withCookie(config('intralink.security.device_cookie_name'), $deviceCookie)
+        ->withHeader('User-Agent', $ua)
+        ->get('/hr')->assertOk();
+    $this->actingAs($hr, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $hrExtSession->uuid])
+        ->withCookie(config('intralink.security.device_cookie_name'), $deviceCookie)
+        ->withHeader('User-Agent', $ua)
+        ->get('/supervisor')->assertForbidden();
+
+    $csvContact = CompanyContact::where('email', 'daniel.csv@nusantaracloud.test')->firstOrFail();
+    $csvToken = \App\Models\ExternalAccessToken::create([
+        'uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'user_id' => $csv->id, 'company_id' => $csvContact->company_id, 'contact_id' => $csvContact->id,
+        'role_scope' => 'company_supervisor', 'action_scope' => 'PORTAL_ACCESS', 'token_hash' => hash('sha256', 'csv-test-tok'),
+        'status' => \App\Enums\ExternalTokenStatus::Consumed, 'expires_at' => now()->addMinutes(15), 'consumed_at' => now(),
+    ]);
+    $csvExtSession = \App\Models\ExternalSession::create([
+        'uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'user_id' => $csv->id, 'company_id' => $csvContact->company_id, 'contact_id' => $csvContact->id,
+        'external_access_token_id' => $csvToken->id, 'laravel_session_id' => 'test-csv-sess',
+        'device_cookie_hash' => hash('sha256', $deviceCookie), 'ua_hash' => hash('sha256', strtolower($ua)),
+        'last_ip' => '127.0.0.1', 'idle_expires_at' => now()->addMinutes(30), 'absolute_expires_at' => now()->addHours(4),
+    ]);
+
+    $this->actingAs($csv, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $csvExtSession->uuid])
+        ->withCookie(config('intralink.security.device_cookie_name'), $deviceCookie)
+        ->withHeader('User-Agent', $ua)
+        ->get('/supervisor')->assertOk();
+    $this->actingAs($csv, 'external')
+        ->withSession(['intralink_ext_session_uuid' => $csvExtSession->uuid])
+        ->withCookie(config('intralink.security.device_cookie_name'), $deviceCookie)
+        ->withHeader('User-Agent', $ua)
+        ->get('/hr')->assertForbidden();
 });
 
 it('never bypasses OTP login for external demo switcher personas and respects DEMO_SWITCHER_ENABLED', function () {
@@ -171,13 +219,13 @@ it('blocks pending companies/contacts and enforces max_active_applications = 3',
         ->toThrow(DomainException::class, 'Maximum active applications (3)');
 });
 
-it('atomically locks out sibling applications when a student accepts one offer and masks NRIC in Cover Letter PDF', function () {
+it('atomically locks out sibling applications when a student accepts one offer and shows unmasked NRIC in Cover Letter PDF', function () {
     $nurul = StudentProfile::where('student_id_no', 'UTN202300102')->firstOrFail();
     $offeredApp = Application::where('reference_no', 'UTN/INTRA/2026-S2/0002')->firstOrFail();
     $siblingApp = Application::where('reference_no', 'UTN/INTRA/2026-S2/0003')->firstOrFail();
     $hafiz = User::where('email', 'hafiz.hr@sinarcyber.test')->firstOrFail();
 
-    // Generate Cover Letter PDF & assert raw NRIC is never embedded
+    // Generate Cover Letter PDF & assert unmasked NRIC is rendered while DB remains encrypted
     $html = view('pdf.cover-letter', [
         'application' => $offeredApp->load(['studentProfile.user', 'studentProfile.programme.institute', 'company', 'contact', 'semester', 'opening']),
         'student' => $nurul,
@@ -189,13 +237,18 @@ it('atomically locks out sibling applications when a student accepts one offer a
         'universityName' => config('intralink.university_name'),
         'shortCode' => config('intralink.university_short_code'),
         'unitName' => config('intralink.unit_name'),
-        'maskedNric' => $nurul->masked_nric,
+        'nric' => $nurul->nric,
         'issuedDate' => now()->format('d F Y'),
     ])->render();
 
-    expect($html)->toContain('******-**-6214')
-        ->and($html)->not->toContain('030822-14-6214')
+    expect($html)->toContain('030822-14-6214')
+        ->and($html)->not->toContain('******-**-6214')
         ->and($html)->not->toContain('UniKL');
+
+    $rawEncrypted = \Illuminate\Support\Facades\DB::table('student_profiles')
+        ->where('id', $nurul->id)
+        ->value('nric_encrypted');
+    expect($rawEncrypted)->not->toContain('030822-14-6214');
 
     $pdfBytes = app(CoverLetterPdfService::class)->streamBytes($offeredApp);
     expect(str_starts_with($pdfBytes, '%PDF-'))->toBeTrue();

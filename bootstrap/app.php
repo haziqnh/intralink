@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Http\Middleware\ApplySecurityHeaders;
 use App\Http\Middleware\BlockDemoSwitcherInProduction;
+use App\Http\Middleware\EnforceExternalZeroTrustSession;
+use App\Http\Middleware\EnsureExternalCompanyScope;
 use App\Http\Middleware\EnsureUserActive;
+use App\Http\Middleware\RequireStepUpOtp;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -34,6 +37,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'active' => EnsureUserActive::class,
             'demo.switcher' => BlockDemoSwitcherInProduction::class,
+            'external.zt' => EnforceExternalZeroTrustSession::class,
+            'external.scope' => EnsureExternalCompanyScope::class,
+            'step-up' => RequireStepUpOtp::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,

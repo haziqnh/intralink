@@ -20,6 +20,7 @@ class CompanyContact extends Model
         'company_id',
         'user_id',
         'category',
+        'pic_role',
         'name',
         'job_title',
         'phone',
@@ -27,6 +28,8 @@ class CompanyContact extends Model
         'email',
         'is_active',
         'verification_status',
+        'source',
+        'requires_intra_review',
         'verification_remark',
         'requested_by_user_id',
         'verified_by',
@@ -39,6 +42,7 @@ class CompanyContact extends Model
             'category' => ContactCategory::class,
             'is_active' => 'boolean',
             'verification_status' => VerificationStatus::class,
+            'requires_intra_review' => 'boolean',
             'verified_at' => 'datetime',
         ];
     }

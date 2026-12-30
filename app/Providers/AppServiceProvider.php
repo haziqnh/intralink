@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\AlumniPlacement;
 use App\Models\Appeal;
 use App\Models\Application;
 use App\Models\AuditLog;
@@ -20,6 +21,13 @@ use App\Models\LogbookMonth;
 use App\Models\Placement;
 use App\Models\PolicyDocument;
 use App\Models\Presentation;
+use App\Models\StudentProfile;
+use App\Models\SystemSetting;
+use App\Observers\AlumniPlacementObserver;
+use App\Observers\CompanyObserver;
+use App\Observers\InternshipOpeningObserver;
+use App\Observers\StudentProfileObserver;
+use App\Observers\SystemSettingObserver;
 use App\Policies\AppealPolicy;
 use App\Policies\ApplicationPolicy;
 use App\Policies\AuditLogPolicy;
@@ -36,14 +44,18 @@ use App\Policies\LogbookMonthPolicy;
 use App\Policies\PlacementPolicy;
 use App\Policies\PolicyDocumentPolicy;
 use App\Policies\PresentationPolicy;
+use App\Services\ZeroTrust\ExternalSessionContext;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->scoped(ExternalSessionContext::class);
     }
 
     public function boot(): void
@@ -64,5 +76,24 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(ExternalAccessToken::class, ExternalAccessPolicy::class);
         Gate::policy(PolicyDocument::class, PolicyDocumentPolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
+
+        StudentProfile::observe(StudentProfileObserver::class);
+        Company::observe(CompanyObserver::class);
+        InternshipOpening::observe(InternshipOpeningObserver::class);
+        AlumniPlacement::observe(AlumniPlacementObserver::class);
+        SystemSetting::observe(SystemSettingObserver::class);
+
+        RateLimiter::for('external-link', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('external-otp', fn (Request $request) => [
+            Limit::perMinute(5)->by((string) $request->route('challenge').'|'.$request->ip()),
+            Limit::perMinutes(15, 20)->by($request->ip()),
+        ]);
+        RateLimiter::for('document-download', fn (Request $request) => Limit::perMinute(30)->by(
+            (string) (auth('external')->id() ?? auth('web')->id() ?? $request->ip())
+        ));
+        RateLimiter::for('visitor-magic-link', fn (Request $request) => [
+            Limit::perMinutes(15, 3)->by(strtolower(trim((string) $request->input('email', ''))).'|'.$request->ip()),
+            Limit::perMinutes(15, 10)->by($request->ip()),
+        ]);
     }
 }

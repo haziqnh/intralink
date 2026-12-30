@@ -18,7 +18,7 @@
                     <span class="font-bold text-slate-900">INTRALink <span class="text-xs font-normal text-slate-500">Student</span></span>
                 </a>
 
-                <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+                <nav class="hidden md:flex items-center gap-0.5 text-xs lg:text-sm font-medium whitespace-nowrap">
                     @foreach([
                         ['student.dashboard', 'Dashboard'],
                         ['student.briefings', 'Briefings'],
@@ -26,11 +26,15 @@
                         ['student.recommendations', 'Fit Score'],
                         ['student.applications', 'Applications'],
                         ['student.report-duty', 'Report Duty'],
-                        ['student.logbook', 'E-Logbook'],
+                        ['student.logbook', 'Logbook'],
+                        ['student.monthly-summary', 'Summary'],
+                        ['student.industrial-report', 'Report'],
+                        ['student.presentation', 'Results'],
+                        ['student.appeals', 'Appeals'],
                         ['student.policy-assistant', 'Policy AI'],
                     ] as [$routeName, $label])
                         <a href="{{ route($routeName) }}"
-                           class="px-3 py-1.5 rounded-lg transition {{ request()->routeIs($routeName) ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-100' }}">
+                           class="px-2 py-1.5 rounded-lg transition {{ request()->routeIs($routeName) ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-100' }}">
                             {{ $label }}
                         </a>
                     @endforeach
@@ -51,6 +55,9 @@
         <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8">
             {{ $slot }}
         </main>
+        @if(!request()->routeIs('student.policy-assistant'))
+            <livewire:student.policy-chatbot-widget />
+        @endif
     </div>
     @livewireScripts
 </body>

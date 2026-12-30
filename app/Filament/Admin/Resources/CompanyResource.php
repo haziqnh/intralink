@@ -84,8 +84,8 @@ class CompanyResource extends Resource
                     ->schema([
                         Textarea::make('remark')->label('Approval Note')->maxLength(500),
                     ])
-                    ->action(function (Company $record, array $data, VerifyCompanyAction $action): void {
-                        $action->execute($record, auth('web')->user(), VerificationStatus::Verified, $data['remark'] ?? 'Approved by Unit INTRA');
+                    ->action(function (Company $record, array $data, VerifyCompanyAction $verifyAction): void {
+                        $verifyAction->execute($record, auth('web')->user(), VerificationStatus::Verified, $data['remark'] ?? 'Approved by Unit INTRA');
                         Notification::make()->title('Company verified')->success()->send();
                     }),
                 Action::make('reject')
@@ -96,8 +96,8 @@ class CompanyResource extends Resource
                     ->schema([
                         Textarea::make('remark')->label('Rejection Reason')->required()->minLength(5),
                     ])
-                    ->action(function (Company $record, array $data, VerifyCompanyAction $action): void {
-                        $action->execute($record, auth('web')->user(), VerificationStatus::Rejected, $data['remark']);
+                    ->action(function (Company $record, array $data, VerifyCompanyAction $verifyAction): void {
+                        $verifyAction->execute($record, auth('web')->user(), VerificationStatus::Rejected, $data['remark']);
                         Notification::make()->title('Company rejected')->warning()->send();
                     }),
                 EditAction::make(),

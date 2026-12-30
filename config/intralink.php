@@ -42,6 +42,10 @@ return [
         'strict_ip_binding' => (bool) env('EXTERNAL_STRICT_IP_BINDING', false),
         'device_cookie_name' => env('EXTERNAL_DEVICE_COOKIE_NAME', 'intralink_ext_device'),
         'unlock_window_hours' => (int) env('EVALUATION_UNLOCK_WINDOW_HOURS', 24),
+        'blocked_external_email_domains' => [
+            'utn.test',
+            'student.utn.test',
+        ],
     ],
 
     /*
@@ -68,6 +72,10 @@ return [
         'logbook_rolling_days' => 28,
         'max_active_applications' => 3,
         'min_cgpa' => 2.50,
+        'pic_notify_policy' => [
+            'cooldown_hours' => 24,
+            'max_reminders' => 3,
+        ],
     ],
 
     /*

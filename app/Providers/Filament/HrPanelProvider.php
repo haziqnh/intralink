@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Enums\UserRole;
 use App\Http\Middleware\ApplySecurityHeaders;
+use App\Http\Middleware\EnforceExternalZeroTrustSession;
+use App\Http\Middleware\EnsureExternalCompanyScope;
 use App\Http\Middleware\EnsureUserActive;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -38,6 +43,19 @@ class HrPanelProvider extends PanelProvider
             ->pages([
                 Dashboard::class,
             ])
+            ->navigationItems([
+                NavigationItem::make('Switch to Supervisor [CSV]')
+                    ->url(fn (): string => url('/supervisor'))
+                    ->icon(Heroicon::ArrowsRightLeft)
+                    ->sort(99)
+                    ->visible(function (): bool {
+                        $user = auth('external')->user();
+
+                        return $user !== null
+                            && $user->hasRole(UserRole::CompanyHr->value, 'external')
+                            && $user->hasRole(UserRole::CompanySupervisor->value, 'external');
+                    }),
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -53,6 +71,8 @@ class HrPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 EnsureUserActive::class.':external',
+                EnforceExternalZeroTrustSession::class,
+                EnsureExternalCompanyScope::class,
             ]);
     }
 }
