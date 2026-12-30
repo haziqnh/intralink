@@ -61,9 +61,9 @@ class PlacementResource extends Resource
                             ->options(fn () => User::role(UserRole::UniversitySupervisor->value, 'web')->pluck('name', 'id'))
                             ->required(),
                     ])
-                    ->action(function (Placement $record, array $data, AssignUsvAction $action): void {
+                    ->action(function (Placement $record, array $data, AssignUsvAction $assignAction): void {
                         $usv = User::query()->findOrFail($data['usv_user_id']);
-                        $action->execute($record, $usv, auth('web')->user());
+                        $assignAction->execute($record, $usv, auth('web')->user());
                         Notification::make()->title('USV assigned')->success()->send();
                     }),
             ]);

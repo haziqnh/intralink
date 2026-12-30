@@ -95,9 +95,9 @@ class CompanyContactResource extends Resource
                             ->required(),
                         Textarea::make('remark')->label('Verification Note')->maxLength(500),
                     ])
-                    ->action(function (CompanyContact $record, array $data, VerifyCompanyContactAction $action): void {
+                    ->action(function (CompanyContact $record, array $data, VerifyCompanyContactAction $verifyAction): void {
                         try {
-                            $action->execute(
+                            $verifyAction->execute(
                                 $record,
                                 auth('web')->user(),
                                 VerificationStatus::Verified,
@@ -117,8 +117,8 @@ class CompanyContactResource extends Resource
                     ->schema([
                         Textarea::make('remark')->label('Rejection Reason')->required()->minLength(5),
                     ])
-                    ->action(function (CompanyContact $record, array $data, VerifyCompanyContactAction $action): void {
-                        $action->execute($record, auth('web')->user(), VerificationStatus::Rejected, $data['remark']);
+                    ->action(function (CompanyContact $record, array $data, VerifyCompanyContactAction $verifyAction): void {
+                        $verifyAction->execute($record, auth('web')->user(), VerificationStatus::Rejected, $data['remark']);
                         Notification::make()->title('Contact rejected')->warning()->send();
                     }),
                 Action::make('mark_reviewed')

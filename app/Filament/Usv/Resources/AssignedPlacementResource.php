@@ -77,7 +77,7 @@ class AssignedPlacementResource extends Resource
                         TextInput::make('usv_presentation_mark')->label('Presentation Mark (0–100)')->numeric()->minValue(0)->maxValue(100)->default(fn (Placement $r) => $r->usv_presentation_mark)->required(),
                         Textarea::make('usv_remarks')->label('USV Overall Remarks')->default(fn (Placement $r) => $r->usv_remarks),
                     ])
-                    ->action(function (Placement $record, array $data, RecalculateFinalMarkAction $action): void {
+                    ->action(function (Placement $record, array $data, RecalculateFinalMarkAction $recalcAction): void {
                         try {
                             $record->forceFill([
                                 'usv_report_mark' => $data['usv_report_mark'],
@@ -85,7 +85,7 @@ class AssignedPlacementResource extends Resource
                                 'usv_presentation_mark' => $data['usv_presentation_mark'],
                                 'usv_remarks' => $data['usv_remarks'],
                             ])->save();
-                            $graded = $action->execute($record->refresh(), auth('web')->user(), markGraded: true);
+                            $graded = $recalcAction->execute($record->refresh(), auth('web')->user(), markGraded: true);
                             Notification::make()->title("Final Grade Computed: {$graded->final_mark}% ({$graded->final_grade})")->success()->send();
                         } catch (Throwable $e) {
                             Notification::make()->title('Grading failed')->body($e->getMessage())->danger()->send();

@@ -7,6 +7,12 @@
             <h1 class="text-2xl font-bold text-slate-900">Sign in to INTRALink</h1>
             <p class="mt-1 text-sm text-slate-500">Use your {{ config('intralink.university_short_code') }} student email and password.</p>
 
+            @if(session('status'))
+                <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                    {{ session('status') }}
+                </div>
+            @endif
+
             @if($errors->any())
                 <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                     {{ $errors->first() }}

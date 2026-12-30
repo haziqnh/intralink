@@ -100,7 +100,7 @@ class IncomingApplicationResource extends Resource
                         DateTimePicker::make('student_response_deadline')->required()->default(now()->addDays(7)),
                         Textarea::make('hr_remarks'),
                     ])
-                    ->action(function (Application $record, array $data, RespondToApplicationAction $action, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
+                    ->action(function (Application $record, array $data, RespondToApplicationAction $respondAction, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
                         $session = $context->session();
                         if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpAcceptance)) {
                             Notification::make()
@@ -115,7 +115,7 @@ class IncomingApplicationResource extends Resource
                         }
 
                         try {
-                            $action->execute($record, auth('external')->user(), ApplicationStatus::Offered, $data);
+                            $respondAction->execute($record, auth('external')->user(), ApplicationStatus::Offered, $data);
                             $stepUp->consumeStepUp($session);
                             Notification::make()->title('Offer submitted & Step-Up OTP consumed')->success()->send();
                         } catch (Throwable $e) {
@@ -130,7 +130,7 @@ class IncomingApplicationResource extends Resource
                     ->schema([
                         Textarea::make('hr_remarks')->label('Reason / Remarks')->maxLength(500),
                     ])
-                    ->action(function (Application $record, array $data, RespondToApplicationAction $action, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
+                    ->action(function (Application $record, array $data, RespondToApplicationAction $respondAction, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
                         $session = $context->session();
                         if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpAcceptance)) {
                             Notification::make()
@@ -145,7 +145,7 @@ class IncomingApplicationResource extends Resource
                         }
 
                         try {
-                            $action->execute($record, auth('external')->user(), ApplicationStatus::RejectedByCompany, $data);
+                            $respondAction->execute($record, auth('external')->user(), ApplicationStatus::RejectedByCompany, $data);
                             $stepUp->consumeStepUp($session);
                             Notification::make()->title('Application rejected & Step-Up OTP consumed')->warning()->send();
                         } catch (Throwable $e) {

@@ -91,7 +91,7 @@ class SuperviseeEvaluationResource extends Resource
 
                         return $fields;
                     })
-                    ->action(function (Evaluation $record, array $data, SubmitEvaluationAction $action, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
+                    ->action(function (Evaluation $record, array $data, SubmitEvaluationAction $submitAction, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
                         $session = $context->session();
                         if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpEvaluation)) {
                             Notification::make()->title('Step-Up OTP Required')->body('Verify a fresh 6-digit OTP to submit this evaluation.')->warning()->persistent()->send();
@@ -109,7 +109,7 @@ class SuperviseeEvaluationResource extends Resource
                         }
 
                         try {
-                            $action->execute($record, auth('external')->user(), $session, $scores, $data['supervisor_remark'], $data['recommendation_improvement']);
+                            $submitAction->execute($record, auth('external')->user(), $session, $scores, $data['supervisor_remark'], $data['recommendation_improvement']);
                             Notification::make()->title('Evaluation submitted & permanently locked')->success()->send();
                         } catch (Throwable $e) {
                             Notification::make()->title('Submission failed')->body($e->getMessage())->danger()->send();
@@ -123,7 +123,7 @@ class SuperviseeEvaluationResource extends Resource
                     ->schema([
                         Textarea::make('justification_reason')->label('Justification Reason (min 20 chars)')->required()->minLength(20),
                     ])
-                    ->action(function (Evaluation $record, array $data, RequestEvaluationAmendmentAction $action, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
+                    ->action(function (Evaluation $record, array $data, RequestEvaluationAmendmentAction $amendmentAction, VerifyStepUpOtpAction $stepUp, ExternalSessionContext $context): void {
                         $session = $context->session();
                         if (! $session || ! $stepUp->hasValidStepUp($session, OtpPurpose::StepUpAmendment)) {
                             Notification::make()->title('Step-Up OTP Required')->body('Verify a fresh 6-digit OTP before requesting an amendment.')->warning()->persistent()->send();
@@ -133,7 +133,7 @@ class SuperviseeEvaluationResource extends Resource
                         }
 
                         try {
-                            $action->execute($record, auth('external')->user(), $session, $data['justification_reason']);
+                            $amendmentAction->execute($record, auth('external')->user(), $session, $data['justification_reason']);
                             Notification::make()->title('Amendment request submitted to Unit INTRA')->success()->send();
                         } catch (Throwable $e) {
                             Notification::make()->title('Request failed')->body($e->getMessage())->danger()->send();

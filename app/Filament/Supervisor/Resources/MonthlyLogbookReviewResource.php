@@ -66,9 +66,9 @@ class MonthlyLogbookReviewResource extends Resource
                     ->schema([
                         Textarea::make('csv_remarks')->label('Company Supervisor Remarks')->required()->minLength(5),
                     ])
-                    ->action(function (LogbookMonth $record, array $data, AcknowledgeMonthlySummaryAction $action): void {
+                    ->action(function (LogbookMonth $record, array $data, AcknowledgeMonthlySummaryAction $ackAction): void {
                         try {
-                            $action->execute($record, auth('external')->user(), $data['csv_remarks']);
+                            $ackAction->execute($record, auth('external')->user(), $data['csv_remarks']);
                             Notification::make()->title('Monthly summary acknowledged — all daily entries permanently locked')->success()->send();
                         } catch (Throwable $e) {
                             Notification::make()->title('Error')->body($e->getMessage())->danger()->send();

@@ -63,8 +63,8 @@ class EvaluationAmendmentResource extends Resource
                     ->schema([
                         Textarea::make('review_remark')->required()->minLength(5),
                     ])
-                    ->action(function (EvaluationAmendmentRequest $record, array $data, DecideEvaluationAmendmentAction $action): void {
-                        $action->execute($record, auth('web')->user(), AmendmentStatus::Approved, $data['review_remark']);
+                    ->action(function (EvaluationAmendmentRequest $record, array $data, DecideEvaluationAmendmentAction $decideAction): void {
+                        $decideAction->execute($record, auth('web')->user(), AmendmentStatus::Approved, $data['review_remark']);
                         Notification::make()->title('Evaluation unlocked for 24-hour revision window')->success()->send();
                     }),
                 Action::make('reject')
@@ -74,8 +74,8 @@ class EvaluationAmendmentResource extends Resource
                     ->schema([
                         Textarea::make('review_remark')->required()->minLength(5),
                     ])
-                    ->action(function (EvaluationAmendmentRequest $record, array $data, DecideEvaluationAmendmentAction $action): void {
-                        $action->execute($record, auth('web')->user(), AmendmentStatus::Rejected, $data['review_remark']);
+                    ->action(function (EvaluationAmendmentRequest $record, array $data, DecideEvaluationAmendmentAction $decideAction): void {
+                        $decideAction->execute($record, auth('web')->user(), AmendmentStatus::Rejected, $data['review_remark']);
                         Notification::make()->title('Amendment request rejected')->warning()->send();
                     }),
             ]);

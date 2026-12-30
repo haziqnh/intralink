@@ -61,8 +61,8 @@ class ExternalAccessTokenResource extends Resource
                     ->schema([
                         Textarea::make('reason')->label('Revocation Reason')->required()->minLength(5),
                     ])
-                    ->action(function (ExternalAccessToken $record, array $data, RevokeExternalAccessAction $action): void {
-                        $terminated = $action->revokeToken($record, auth('web')->user(), $data['reason']);
+                    ->action(function (ExternalAccessToken $record, array $data, RevokeExternalAccessAction $revokeAction): void {
+                        $terminated = $revokeAction->revokeToken($record, auth('web')->user(), $data['reason']);
                         Notification::make()
                             ->title("Token revoked ({$terminated} active session(s) terminated)")
                             ->warning()

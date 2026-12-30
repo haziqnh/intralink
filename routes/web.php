@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Auth\DemoSwitcherController;
 use App\Http\Controllers\Auth\StaffLoginController;
 use App\Http\Controllers\Auth\StudentLoginController;
+use App\Http\Controllers\Auth\StudentPasswordSetupController;
 use App\Http\Controllers\Documents\CoverLetterController;
 use App\Http\Controllers\Documents\DocumentDownloadController;
 use App\Http\Controllers\LandingController;
@@ -21,6 +22,9 @@ Route::post('/visitor/request-link', [LandingController::class, 'requestMagicLin
 Route::middleware('guest:web')->group(function (): void {
     Route::get('/student/login', [StudentLoginController::class, 'show'])->name('student.login');
     Route::post('/student/login', [StudentLoginController::class, 'store'])->middleware('throttle:10,1')->name('student.login.store');
+
+    Route::get('/student/set-password/{token}', [StudentPasswordSetupController::class, 'show'])->name('student.password.setup');
+    Route::post('/student/set-password', [StudentPasswordSetupController::class, 'store'])->middleware('throttle:10,1')->name('student.password.setup.store');
 
     Route::get('/staff/login', [StaffLoginController::class, 'show'])->name('staff.login');
     Route::post('/staff/login', [StaffLoginController::class, 'store'])->middleware('throttle:10,1')->name('staff.login.store');

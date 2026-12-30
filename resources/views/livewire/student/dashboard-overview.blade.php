@@ -60,4 +60,29 @@
             </div>
         </div>
     </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+        <div>
+            <h2 class="font-bold text-slate-900">Career Interests</h2>
+            <p class="text-xs text-slate-500">Describe the roles, domains, or technologies you are interested in. Used by the Smart Internship Recommender.</p>
+        </div>
+
+        @if($profileFlash)
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{{ $profileFlash }}</div>
+        @endif
+        @error('careerInterests')
+            <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{{ $message }}</div>
+        @enderror
+
+        <textarea wire:model="careerInterests" rows="3" maxlength="1000"
+                  placeholder="e.g., Backend web development with Laravel, cloud infrastructure, cybersecurity auditing..."
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"></textarea>
+
+        <div class="flex justify-end">
+            <button wire:click="saveCareerInterests" type="button"
+                    class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2">
+                Save Career Interests
+            </button>
+        </div>
+    </div>
 </div>

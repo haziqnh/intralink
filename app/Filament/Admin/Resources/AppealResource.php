@@ -56,8 +56,8 @@ class AppealResource extends Resource
                     ->schema([
                         Textarea::make('review_remark')->required()->minLength(5),
                     ])
-                    ->action(function (Appeal $record, array $data, DecideAppealAction $action): void {
-                        $action->execute($record, auth('web')->user(), AppealStatus::Approved, $data['review_remark']);
+                    ->action(function (Appeal $record, array $data, DecideAppealAction $decideAction): void {
+                        $decideAction->execute($record, auth('web')->user(), AppealStatus::Approved, $data['review_remark']);
                         Notification::make()->title('Appeal approved & logged to immutable audit chain')->success()->send();
                     }),
                 Action::make('reject')
@@ -67,8 +67,8 @@ class AppealResource extends Resource
                     ->schema([
                         Textarea::make('review_remark')->required()->minLength(5),
                     ])
-                    ->action(function (Appeal $record, array $data, DecideAppealAction $action): void {
-                        $action->execute($record, auth('web')->user(), AppealStatus::Rejected, $data['review_remark']);
+                    ->action(function (Appeal $record, array $data, DecideAppealAction $decideAction): void {
+                        $decideAction->execute($record, auth('web')->user(), AppealStatus::Rejected, $data['review_remark']);
                         Notification::make()->title('Appeal rejected & logged')->warning()->send();
                     }),
             ]);

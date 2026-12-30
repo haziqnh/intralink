@@ -46,10 +46,10 @@ class ManageExternalAccessTokens extends ManageRecords
                         ->required(),
                     TextInput::make('action_scope')->default('PORTAL_ACCESS')->required(),
                 ])
-                ->action(function (array $data, IssueExternalMagicLinkAction $action): void {
+                ->action(function (array $data, IssueExternalMagicLinkAction $issueAction): void {
                     try {
                         $contact = CompanyContact::query()->findOrFail($data['contact_id']);
-                        $action->execute($contact, UserRole::from($data['role_scope']), $data['action_scope'], null, auth('web')->user());
+                        $issueAction->execute($contact, UserRole::from($data['role_scope']), $data['action_scope'], null, auth('web')->user());
                         Notification::make()->title('Magic link dispatched to Mailpit')->success()->send();
                     } catch (Throwable $e) {
                         Notification::make()->title('Cannot issue magic link')->body($e->getMessage())->danger()->send();

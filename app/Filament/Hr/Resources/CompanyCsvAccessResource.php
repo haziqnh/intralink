@@ -73,10 +73,10 @@ class CompanyCsvAccessResource extends Resource
                     ->schema([
                         Textarea::make('reason')->label('Revocation Reason')->required()->minLength(5),
                     ])
-                    ->action(function (ExternalAccessToken $record, array $data, RevokeExternalAccessAction $action): void {
+                    ->action(function (ExternalAccessToken $record, array $data, RevokeExternalAccessAction $revokeAction): void {
                         $user = auth('external')->user();
                         Gate::forUser($user)->authorize('revoke', $record);
-                        $terminated = $action->revokeToken($record, $user, $data['reason']);
+                        $terminated = $revokeAction->revokeToken($record, $user, $data['reason']);
                         Notification::make()
                             ->title("Supervisor link revoked ({$terminated} active session(s) terminated)")
                             ->warning()

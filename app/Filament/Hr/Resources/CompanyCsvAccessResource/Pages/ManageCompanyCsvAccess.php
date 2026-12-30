@@ -42,10 +42,10 @@ class ManageCompanyCsvAccess extends ManageRecords
                         })
                         ->required(),
                 ])
-                ->action(function (array $data, IssueExternalMagicLinkAction $action): void {
+                ->action(function (array $data, IssueExternalMagicLinkAction $issueAction): void {
                     try {
                         $contact = CompanyContact::query()->findOrFail($data['contact_id']);
-                        $action->execute($contact, UserRole::CompanySupervisor, 'SUPERVISOR_ACCESS', null, auth('external')->user());
+                        $issueAction->execute($contact, UserRole::CompanySupervisor, 'SUPERVISOR_ACCESS', null, auth('external')->user());
                         Notification::make()->title('Magic link sent to verified supervisor email (Mailpit)')->success()->send();
                     } catch (Throwable $e) {
                         Notification::make()->title('Cannot issue link')->body($e->getMessage())->danger()->send();
