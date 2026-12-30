@@ -202,20 +202,6 @@ routes/               # web.php, student.php, external.php, console.php
 tests/                # Pest Feature & Unit test suites
 ```
 
----
-
-## Architecture Documentation
-
-Detailed design documentation is available in [`docs/architecture/`](docs/architecture/00-index.md):
-
-- [00-index.md](docs/architecture/00-index.md) — Blueprint index & locked stack constraints
-- [01-database-schema.md](docs/architecture/01-database-schema.md) — ERD, MySQL 8 schema, `FULLTEXT`, `JSON` embeddings & triggers
-- [02-state-machines.md](docs/architecture/02-state-machines.md) — Lifecycle state diagrams & transition guards
-- [03-zero-trust-security.md](docs/architecture/03-zero-trust-security.md) — STRIDE threat model, Zero-Trust sequences, RBAC, AES-256-GCM & hash chain
-- [04-ai-rag-and-recommender.md](docs/architecture/04-ai-rag-and-recommender.md) — AI agents, hybrid RAG + RRF, Fit Score formula & caching
-- [05-app-structure-and-setup.md](docs/architecture/05-app-structure-and-setup.md) — Application architecture & Laragon runbook
-- [06-roadmap-tests-and-demo.md](docs/architecture/06-roadmap-tests-and-demo.md) — Roadmap, test matrix & live demo script
-- [07-standards-mapping.md](docs/architecture/07-standards-mapping.md) — OWASP ASVS 5.0.0 & Malaysia PDPA mapping
 
 ---
 
