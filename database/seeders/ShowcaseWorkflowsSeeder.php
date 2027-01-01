@@ -60,7 +60,7 @@ class ShowcaseWorkflowsSeeder extends Seeder
                 'company_id' => $nusantara->id,
                 'internship_opening_id' => $aimanOpening->id,
                 'contact_id' => $nadiaHr->id,
-                'duration_weeks' => 24,
+                'duration_weeks' => 18,
                 'status' => ApplicationStatus::AcceptedByStudent,
                 'hr_facilities_provided' => true,
                 'hr_accommodation_provided' => false,
@@ -74,7 +74,7 @@ class ShowcaseWorkflowsSeeder extends Seeder
         );
 
         $startDate = now()->subWeeks(6)->startOfDay();
-        $endDate = $startDate->copy()->addDays((24 * 7) - 1);
+        $endDate = $startDate->copy()->addDays((18 * 7) - 1);
 
         $placement = Placement::query()->updateOrCreate(
             ['application_id' => $aimanApp->id],
@@ -257,7 +257,7 @@ class ShowcaseWorkflowsSeeder extends Seeder
                 'company_id' => $nusantara->id,
                 'internship_opening_id' => $nurulNusantaraOpening->id,
                 'contact_id' => $nadiaHr->id,
-                'duration_weeks' => 24,
+                'duration_weeks' => 18,
                 'status' => ApplicationStatus::Offered,
                 'hr_facilities_provided' => true,
                 'hr_accommodation_provided' => false,
@@ -278,7 +278,7 @@ class ShowcaseWorkflowsSeeder extends Seeder
                 'company_id' => $sinar->id,
                 'internship_opening_id' => $nurulSinarOpening->id,
                 'contact_id' => $hafizHr->id,
-                'duration_weeks' => 24,
+                'duration_weeks' => 18,
                 'status' => ApplicationStatus::Submitted,
             ]
         );

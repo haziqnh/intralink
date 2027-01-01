@@ -32,63 +32,64 @@ class DemoCompaniesAndOpeningsSeeder extends Seeder
         $programmes = Programme::query()->pluck('id', 'code');
         $skills = Skill::query()->pluck('id', 'slug');
 
-        // 15 VERIFIED companies WITH 26 OPEN openings
+        // 15 VERIFIED companies WITH 27 OPEN openings
         $verifiedWithOpenings = [
-            ['Nusantara Cloud Systems Sdn. Bhd.', '201901012345 (1321673-X)', 'Cloud & Enterprise Software', 'Cyberjaya', 'Selangor', '63000', WorkMode::Hybrid, 2.75, 'nadia.hr@nusantaracloud.test', 'Puan Nadia Salleh', 'daniel.csv@nusantaracloud.test', 'Daniel Tan Wei Jian', ['BSE', 'BCY'], ['php', 'laravel', 'mysql', 'docker'], [
+            ['Nusantara Cloud Systems Sdn. Bhd.', '201901012345 (1321673-X)', 'Cloud & Enterprise Software', 'Cyberjaya', 'Selangor', '63000', WorkMode::Hybrid, 2.75, 'nadia.hr@nusantaracloud.test', 'Puan Nadia Salleh', 'daniel.csv@nusantaracloud.test', 'Daniel Tan Wei Jian', ['BSE', 'BCT'], ['php', 'laravel', 'mysql', 'docker'], [
                 ['Backend Software Engineering Intern (Laravel/PHP)', 'Build REST APIs, database migrations, and Pest tests.', 2.80, 1200, WorkMode::Hybrid, 3, ['BSE'], ['laravel', 'php', 'mysql']],
-                ['Cloud Platform & Security Intern', 'Assist DevSecOps pipelines, Linux hardening, and SIEM alerts.', 3.00, 1300, WorkMode::Hybrid, 2, ['BCY', 'BSE'], ['linux', 'docker', 'cloud-security']],
+                ['Cloud Platform & Security Intern', 'Assist DevSecOps pipelines, Linux hardening, and SIEM alerts.', 3.00, 1300, WorkMode::Hybrid, 2, ['BCT', 'BSE'], ['linux', 'docker', 'cloud-security']],
             ]],
-            ['Sinar CyberDefense Sdn. Bhd.', '202001023456 (1379812-K)', 'Cybersecurity Operations & SOC', 'Kuala Lumpur', 'Kuala Lumpur', '50450', WorkMode::Hybrid, 3.00, 'hafiz.hr@sinarcyber.test', 'Encik Hafizuddin Omar', 'rizal.csv@sinarcyber.test', 'Rizal Hakim', ['BCY'], ['network-security', 'siem', 'owasp'], [
-                ['Junior SOC Analyst Intern', 'Monitor SIEM alerts, triage incidents, and write reports.', 2.80, 1350, WorkMode::Hybrid, 2, ['BCY'], ['siem', 'network-security', 'linux']],
-                ['AppSec & Penetration Testing Intern', 'Support OWASP web assessments and remediation verification.', 3.20, 1500, WorkMode::OnSite, 2, ['BCY'], ['owasp', 'penetration-testing']],
+            ['Sinar CyberDefense Sdn. Bhd.', '202001023456 (1379812-K)', 'Cybersecurity Operations & SOC', 'Kuala Lumpur', 'Kuala Lumpur', '50450', WorkMode::Hybrid, 3.00, 'hafiz.hr@sinarcyber.test', 'Encik Hafizuddin Omar', 'rizal.csv@sinarcyber.test', 'Rizal Hakim', ['BCT', 'BNS'], ['network-security', 'siem', 'owasp'], [
+                ['Junior SOC Analyst Intern', 'Monitor SIEM alerts, triage incidents, and write reports.', 2.80, 1350, WorkMode::Hybrid, 2, ['BCT', 'BNS'], ['siem', 'network-security', 'linux']],
+                ['AppSec & Penetration Testing Intern', 'Support OWASP web assessments and remediation verification.', 3.20, 1500, WorkMode::OnSite, 2, ['BCT'], ['owasp', 'penetration-testing']],
             ]],
             ['Mutiara Semiconductor Tech Sdn. Bhd.', '201501034567 (1149921-T)', 'Semiconductor & Electronics Manufacturing', 'Bayan Lepas', 'Penang', '11900', WorkMode::OnSite, 2.75, 'hr@mutiaratech.test', 'Ms. Evelyn Lim', 'eng.csv@mutiaratech.test', 'Ir. Chew Boon Hock', ['BEE'], ['pcb-design', 'embedded-c', 'plc-programming'], [
                 ['Embedded Systems Intern', 'Firmware testing and C debugging for microcontrollers.', 2.80, 1250, WorkMode::OnSite, 3, ['BEE'], ['embedded-c', 'pcb-design']],
                 ['Automation & PLC Engineering Intern', 'Support factory line PLC calibration and SCADA logs.', 2.50, 1100, WorkMode::OnSite, 2, ['BEE'], ['plc-programming', 'scada']],
             ]],
-            ['Awan Data Studio Sdn. Bhd.', '202101045678 (1425511-M)', 'Data Engineering & BI Analytics', 'Petaling Jaya', 'Selangor', '47301', WorkMode::Hybrid, 3.00, 'hr@awandata.test', 'Puan Salma Idris', 'lead@awandata.test', 'Dr. Kenneth Ng', ['BDA', 'BSE'], ['python', 'sql-analytics', 'power-bi'], [
-                ['Data Analytics & BI Intern', 'Design executive Power BI dashboards and SQL ETL jobs.', 3.00, 1200, WorkMode::Hybrid, 2, ['BDA'], ['power-bi', 'sql-analytics', 'python']],
-                ['Applied Machine Learning Intern', 'Train and evaluate tabular forecasting models with Pandas.', 3.30, 1500, WorkMode::Wfh, 1, ['BDA'], ['python', 'pandas', 'machine-learning']],
+            ['Awan Data Studio Sdn. Bhd.', '202101045678 (1425511-M)', 'Data Engineering & BI Analytics', 'Petaling Jaya', 'Selangor', '47301', WorkMode::Hybrid, 3.00, 'hr@awandata.test', 'Puan Salma Idris', 'lead@awandata.test', 'Dr. Kenneth Ng', ['BAIT', 'BSE'], ['python', 'sql-analytics', 'power-bi'], [
+                ['Data Analytics & BI Intern', 'Design executive Power BI dashboards and SQL ETL jobs.', 3.00, 1200, WorkMode::Hybrid, 2, ['BAIT'], ['power-bi', 'sql-analytics', 'python']],
+                ['Applied Machine Learning Intern', 'Train and evaluate tabular forecasting models with Pandas.', 3.30, 1500, WorkMode::Wfh, 1, ['BAIT'], ['python', 'pandas', 'machine-learning']],
             ]],
-            ['Selatan Smart Mobility Sdn. Bhd.', '201801056789 (1298734-V)', 'Mobility & Fleet IoT Platforms', 'Johor Bahru', 'Johor', '80000', WorkMode::OnSite, 2.60, 'hr@selatanmobility.test', 'Encik Faizal Noor', 'csv@selatanmobility.test', 'Ahmad Syakir', ['BSE', 'BEE'], ['javascript', 'rest-api', 'embedded-c'], [
+            ['Selatan Smart Mobility Sdn. Bhd.', '201801056789 (1298734-V)', 'Mobility & Fleet IoT Platforms', 'Johor Bahru', 'Johor', '80000', WorkMode::OnSite, 2.60, 'hr@selatanmobility.test', 'Encik Faizal Noor', 'csv@selatanmobility.test', 'Ahmad Syakir', ['BSE', 'BEE', 'BNS'], ['javascript', 'rest-api', 'embedded-c'], [
                 ['Full-Stack Web Intern', 'Develop fleet portal screens and API integrations.', 2.60, 1000, WorkMode::OnSite, 2, ['BSE'], ['javascript', 'rest-api', 'git']],
-                ['IoT Telemetry Intern', 'Validate vehicle sensor payloads and firmware OTA.', 2.70, 1050, WorkMode::OnSite, 2, ['BEE'], ['embedded-c', 'linux']],
+                ['IoT Telemetry Intern', 'Validate vehicle sensor payloads and firmware OTA.', 2.70, 1050, WorkMode::OnSite, 2, ['BEE', 'BNS'], ['embedded-c', 'linux']],
             ]],
             ['Teras Digital Solutions Sdn. Bhd.', '201701067890 (1245610-P)', 'GovTech & Enterprise Portals', 'Shah Alam', 'Selangor', '40150', WorkMode::Hybrid, 2.50, 'hr@terasdigital.test', 'Puan Noraini Aziz', 'csv@terasdigital.test', 'Haziq Ramlee', ['BSE'], ['php', 'laravel', 'mysql'], [
                 ['PHP / Laravel Developer Intern', 'Maintain workflow modules and automated tests.', 2.50, 950, WorkMode::Hybrid, 2, ['BSE'], ['php', 'laravel', 'mysql']],
             ]],
-            ['Bayu Fintech Ventures Sdn. Bhd.', '202201078901 (1471204-D)', 'Digital Payments & FinTech', 'Kuala Lumpur', 'Kuala Lumpur', '59200', WorkMode::Hybrid, 3.10, 'hr@bayufintech.test', 'Ms. Melissa Koh', 'csv@bayufintech.test', 'Arjun Menon', ['BSE', 'BCY', 'BDA'], ['rest-api', 'iso-27001', 'sql-analytics'], [
+            ['Bayu Fintech Ventures Sdn. Bhd.', '202201078901 (1471204-D)', 'Digital Payments & FinTech', 'Kuala Lumpur', 'Kuala Lumpur', '59200', WorkMode::Hybrid, 3.10, 'hr@bayufintech.test', 'Ms. Melissa Koh', 'csv@bayufintech.test', 'Arjun Menon', ['BSE', 'BCT', 'BAIT'], ['rest-api', 'iso-27001', 'sql-analytics'], [
                 ['Payment API Software Intern', 'Build webhook retry queues and integration specs.', 3.10, 1600, WorkMode::Hybrid, 2, ['BSE'], ['rest-api', 'php', 'git']],
-                ['Compliance & InfoSec Intern', 'Assist ISO 27001 evidence checks and access audits.', 3.00, 1400, WorkMode::Hybrid, 1, ['BCY'], ['iso-27001', 'cloud-security']],
+                ['Compliance & InfoSec Intern', 'Assist ISO 27001 evidence checks and access audits.', 3.00, 1400, WorkMode::Hybrid, 1, ['BCT'], ['iso-27001', 'cloud-security']],
             ]],
             ['Meridian Grid Engineering Sdn. Bhd.', '201601089012 (1192340-W)', 'Power Distribution & SCADA', 'Ipoh', 'Perak', '30000', WorkMode::OnSite, 2.50, 'hr@meridiangrid.test', 'Encik Shamsul Bahri', 'csv@meridiangrid.test', 'Ir. Vijay Kumar', ['BEE'], ['scada', 'plc-programming'], [
                 ['Electrical Protection & SCADA Intern', 'Assist substation telemetry tests and diagrams.', 2.50, 900, WorkMode::OnSite, 2, ['BEE'], ['scada', 'plc-programming']],
             ]],
-            ['Kencana AI Labs Sdn. Bhd.', '202301090123 (1512389-H)', 'AI Software & NLP Consulting', 'Cyberjaya', 'Selangor', '63000', WorkMode::Wfh, 3.20, 'hr@kencanaai.test', 'Ms. Amanda Yap', 'csv@kencanaai.test', 'Dr. Zulfiqar Ali', ['BDA', 'BSE'], ['python', 'machine-learning', 'docker'], [
-                ['NLP & Data Pipeline Intern', 'Prepare curated evaluation datasets and embeddings.', 3.20, 1500, WorkMode::Wfh, 2, ['BDA', 'BSE'], ['python', 'machine-learning', 'pandas']],
+            ['Kencana AI Labs Sdn. Bhd.', '202301090123 (1512389-H)', 'AI Software & NLP Consulting', 'Cyberjaya', 'Selangor', '63000', WorkMode::Wfh, 3.20, 'hr@kencanaai.test', 'Ms. Amanda Yap', 'csv@kencanaai.test', 'Dr. Zulfiqar Ali', ['BAIT', 'BSE'], ['python', 'machine-learning', 'docker'], [
+                ['NLP & Data Pipeline Intern', 'Prepare curated evaluation datasets and embeddings.', 3.20, 1500, WorkMode::Wfh, 2, ['BAIT', 'BSE'], ['python', 'machine-learning', 'pandas']],
                 ['QA Automation & API Intern', 'Build regression test suites for FastAPI and Laravel services.', 2.80, 1100, WorkMode::Wfh, 2, ['BSE'], ['git', 'rest-api', 'python']],
             ]],
-            ['Pantai Commerce Tech Sdn. Bhd.', '201901011223 (1339981-A)', 'E-Commerce & Retail Tech', 'George Town', 'Penang', '10200', WorkMode::Hybrid, 2.65, 'hr@pantaicommerce.test', 'Ms. Rachel Ooi', 'csv@pantaicommerce.test', 'Jason Lee', ['BSE', 'BDA'], ['javascript', 'tailwind-css', 'sql-analytics'], [
+            ['Pantai Commerce Tech Sdn. Bhd.', '201901011223 (1339981-A)', 'E-Commerce & Retail Tech', 'George Town', 'Penang', '10200', WorkMode::Hybrid, 2.65, 'hr@pantaicommerce.test', 'Ms. Rachel Ooi', 'csv@pantaicommerce.test', 'Jason Lee', ['BSE', 'BAIT'], ['javascript', 'tailwind-css', 'sql-analytics'], [
                 ['Frontend UI Engineering Intern', 'Build responsive Tailwind storefronts and checkout UI.', 2.65, 1150, WorkMode::Hybrid, 2, ['BSE'], ['javascript', 'tailwind-css']],
-                ['E-Commerce Analytics Intern', 'Track funnel conversion cohorts and retention KPIs.', 2.75, 1100, WorkMode::Hybrid, 1, ['BDA'], ['sql-analytics', 'power-bi']],
+                ['E-Commerce Analytics Intern', 'Track funnel conversion cohorts and retention KPIs.', 2.75, 1100, WorkMode::Hybrid, 1, ['BAIT'], ['sql-analytics', 'power-bi']],
             ]],
-            ['Seri Shield Consultancy Sdn. Bhd.', '202001022334 (1388122-K)', 'Governance, Risk & Cyber Audit', 'Subang Jaya', 'Selangor', '47500', WorkMode::Hybrid, 2.80, 'hr@serishield.test', 'Puan Haslinda Omar', 'csv@serishield.test', 'Nizam Abdullah', ['BCY'], ['iso-27001', 'owasp', 'technical-writing'], [
-                ['Cyber Governance & Risk Intern', 'Prepare PDPA 2024 gap checklists and policy drafts.', 2.80, 1200, WorkMode::Hybrid, 2, ['BCY'], ['iso-27001', 'technical-writing']],
+            ['Seri Shield Consultancy Sdn. Bhd.', '202001022334 (1388122-K)', 'Governance, Risk & Cyber Audit', 'Subang Jaya', 'Selangor', '47500', WorkMode::Hybrid, 2.80, 'hr@serishield.test', 'Puan Haslinda Omar', 'csv@serishield.test', 'Nizam Abdullah', ['BCT'], ['iso-27001', 'owasp', 'technical-writing'], [
+                ['Cyber Governance & Risk Intern', 'Prepare PDPA 2024 gap checklists and policy drafts.', 2.80, 1200, WorkMode::Hybrid, 2, ['BCT'], ['iso-27001', 'technical-writing']],
             ]],
-            ['Wawasan HealthTech Sdn. Bhd.', '202101033445 (1439001-U)', 'Digital Health & Clinic Systems', 'Kuala Lumpur', 'Kuala Lumpur', '50000', WorkMode::OnSite, 2.70, 'hr@wawasanhealth.test', 'Dr. Sheila Devi', 'csv@wawasanhealth.test', 'Fikri Hakim', ['BSE', 'BDA'], ['laravel', 'mysql', 'power-bi'], [
+            ['Wawasan HealthTech Sdn. Bhd.', '202101033445 (1439001-U)', 'Digital Health & Clinic Systems', 'Kuala Lumpur', 'Kuala Lumpur', '50000', WorkMode::OnSite, 2.70, 'hr@wawasanhealth.test', 'Dr. Sheila Devi', 'csv@wawasanhealth.test', 'Fikri Hakim', ['BSE', 'BAIT'], ['laravel', 'mysql', 'power-bi'], [
                 ['Clinic Portal Laravel Intern', 'Build appointment reminders and reporting modules.', 2.70, 1200, WorkMode::OnSite, 2, ['BSE'], ['laravel', 'mysql', 'php']],
-                ['Health Operations Data Intern', 'Create anonymised throughput dashboards.', 2.80, 1100, WorkMode::Hybrid, 1, ['BDA'], ['power-bi', 'sql-analytics']],
+                ['Health Operations Data Intern', 'Create anonymised throughput dashboards.', 2.80, 1100, WorkMode::Hybrid, 1, ['BAIT'], ['power-bi', 'sql-analytics']],
             ]],
             ['Lestari Energy Systems Sdn. Bhd.', '201801044556 (1289451-T)', 'Solar PV & Renewable Engineering', 'Melaka', 'Melaka', '75450', WorkMode::OnSite, 2.50, 'hr@lestarienergy.test', 'Encik Azman Lateh', 'csv@lestarienergy.test', 'Suresh Rao', ['BEE'], ['pcb-design', 'scada'], [
                 ['Solar Inverter & Monitoring Intern', 'Test inverter logs and site commissioning checklists.', 2.50, 950, WorkMode::OnSite, 2, ['BEE'], ['scada', 'pcb-design']],
-                ['Energy Telemetry Intern', 'Maintain monitoring dashboards for PV farms.', 2.60, 1000, WorkMode::Hybrid, 1, ['BEE', 'BDA'], ['python', 'scada']],
+                ['Energy Telemetry Intern', 'Maintain monitoring dashboards for PV farms.', 2.60, 1000, WorkMode::Hybrid, 1, ['BEE', 'BAIT'], ['python', 'scada']],
             ]],
-            ['Indera Logistics Systems Sdn. Bhd.', '201701055667 (1256789-M)', 'Supply Chain & WMS Software', 'Iskandar Puteri', 'Johor', '79100', WorkMode::OnSite, 2.55, 'hr@inderalogistics.test', 'Encik Ridzuan Malek', 'csv@inderalogistics.test', 'Calvin Teoh', ['BSE', 'BDA'], ['mysql', 'rest-api', 'sql-analytics'], [
+            ['Indera Logistics Systems Sdn. Bhd.', '201701055667 (1256789-M)', 'Supply Chain & WMS Software', 'Iskandar Puteri', 'Johor', '79100', WorkMode::OnSite, 2.55, 'hr@inderalogistics.test', 'Encik Ridzuan Malek', 'csv@inderalogistics.test', 'Calvin Teoh', ['BSE', 'BAIT'], ['mysql', 'rest-api', 'sql-analytics'], [
                 ['WMS Backend Intern', 'Develop barcode scan APIs and shipment reports.', 2.55, 1050, WorkMode::OnSite, 2, ['BSE'], ['mysql', 'rest-api', 'php']],
-                ['Supply Chain Analytics Intern', 'Analyse route delays and warehouse SLAs.', 2.70, 1050, WorkMode::Hybrid, 1, ['BDA'], ['sql-analytics', 'pandas']],
+                ['Supply Chain Analytics Intern', 'Analyse route delays and warehouse SLAs.', 2.70, 1050, WorkMode::Hybrid, 1, ['BAIT'], ['sql-analytics', 'pandas']],
             ]],
-            ['Citra Secure Networks Sdn. Bhd.', '202201066778 (1462003-P)', 'Managed Network & Firewall Services', 'Petaling Jaya', 'Selangor', '46050', WorkMode::OnSite, 2.60, 'hr@citrasecure.test', 'Ms. Fiona Chin', 'csv@citrasecure.test', 'Kamal Ariffin', ['BCY'], ['network-security', 'linux', 'cloud-security'], [
-                ['Network Security Engineering Intern', 'Configure lab VLANs, VPN tunnels, and firewall rules.', 2.60, 1200, WorkMode::OnSite, 2, ['BCY'], ['network-security', 'linux']],
+            ['Citra Secure Networks Sdn. Bhd.', '202201066778 (1462003-P)', 'Managed Network & Firewall Services', 'Petaling Jaya', 'Selangor', '46050', WorkMode::OnSite, 2.60, 'hr@citrasecure.test', 'Ms. Fiona Chin', 'csv@citrasecure.test', 'Kamal Ariffin', ['BCT', 'BNS'], ['network-security', 'tcp-ip-networking', 'firewall-administration', 'linux', 'cloud-security'], [
+                ['Network Security Engineering Intern', 'Configure lab VLANs, VPN tunnels, and firewall rules.', 2.60, 1200, WorkMode::OnSite, 2, ['BCT', 'BNS'], ['network-security', 'tcp-ip-networking', 'firewall-administration', 'linux']],
+                ['Network Infrastructure & Routing Intern', 'Assist enterprise switching, Cisco router configs, and LAN/WAN monitoring.', 2.60, 1200, WorkMode::OnSite, 2, ['BNS'], ['cisco-routing-switching', 'tcp-ip-networking', 'linux']],
             ]],
         ];
 
@@ -156,7 +157,7 @@ class DemoCompaniesAndOpeningsSeeder extends Seeder
         // 2 VERIFIED companies with ZERO openings (for Phase 4 company-level fallback matching)
         $fallbackCompanies = [
             ['Perdana Microgrid Systems Sdn. Bhd.', '202001099001 (1390001-X)', 'Smart Grid & Renewable Automation', 'Melaka', 'Melaka', '75450', WorkMode::OnSite, 'hr@perdanamicrogrid.test', 'Encik Khairul Anuar', ['BEE'], ['plc-programming', 'scada', 'embedded-c']],
-            ['Bintang Analytics Lab Sdn. Bhd.', '202101099002 (1440002-K)', 'Applied Data Science & BI', 'George Town', 'Penang', '10200', WorkMode::Hybrid, 'hr@bintanganalytics.test', 'Ms. Grace Tan', ['BDA', 'BSE'], ['python', 'power-bi', 'sql-analytics']],
+            ['Bintang Analytics Lab Sdn. Bhd.', '202101099002 (1440002-K)', 'Applied Data Science & BI', 'George Town', 'Penang', '10200', WorkMode::Hybrid, 'hr@bintanganalytics.test', 'Ms. Grace Tan', ['BAIT', 'BSE'], ['python', 'power-bi', 'sql-analytics']],
         ];
 
         foreach ($fallbackCompanies as [$name, $ssm, $nature, $city, $state, $postcode, $mode, $hrEmail, $hrName, $progCodes, $skillSlugs]) {

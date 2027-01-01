@@ -6,6 +6,8 @@ namespace App\Livewire\Student;
 
 use App\Actions\Placements\SubmitStudentReportDutyAction;
 use App\Enums\DocumentCategory;
+use App\Enums\PlacementStatus;
+use App\Models\Placement;
 use App\Models\ReportDuty;
 use App\Services\Documents\EncryptedDocumentService;
 use Illuminate\Contracts\View\View;
@@ -53,6 +55,15 @@ class ReportDutyForm extends Component
     {
         $this->reset(['flash', 'error']);
 
+        $placement = auth('web')->user()->studentProfile?->placements()->latest()->first();
+        if (! $placement || ! $this->isEditable($placement)) {
+            $this->error = $placement && $placement->status === PlacementStatus::Confirmed
+                ? 'Report Duty opens once Unit INTRA assigns your University Supervisor [USV].'
+                : 'Report Duty is locked and read-only after placement activation.';
+
+            return;
+        }
+
         $data = $this->validate([
             'student_practical_address' => ['required', 'string', 'max:255'],
             'student_state' => ['required', 'string', 'max:60'],
@@ -64,7 +75,6 @@ class ReportDutyForm extends Component
         ]);
 
         try {
-            $placement = auth('web')->user()->studentProfile()->firstOrFail()->placements()->latest()->firstOrFail();
             $duty = $placement->reportDuty()->firstOrCreate(['placement_id' => $placement->id]);
             $proofDocId = null;
 
@@ -89,10 +99,31 @@ class ReportDutyForm extends Component
 
     public function render(): View
     {
-        $placement = auth('web')->user()->studentProfile?->placements()->with(['company', 'reportDuty.proofDocument', 'csvContact'])->latest()->first();
+        $placement = auth('web')->user()->studentProfile?->placements()
+            ->with(['company', 'reportDuty.proofDocument', 'reportDuty.assignedCsvContact', 'csvContact'])
+            ->latest()
+            ->first();
+
+        $isEditable = $placement !== null && $this->isEditable($placement);
+        $isLocked = $placement !== null && in_array($placement->status, [
+            PlacementStatus::IntraActive,
+            PlacementStatus::Completed,
+            PlacementStatus::Graded,
+            PlacementStatus::Terminated,
+        ], true);
 
         return view('livewire.student.report-duty-form', [
             'placement' => $placement,
+            'isEditable' => $isEditable,
+            'isLocked' => $isLocked,
         ]);
+    }
+
+    private function isEditable(Placement $placement): bool
+    {
+        return in_array($placement->status, [
+            PlacementStatus::UsvAssigned,
+            PlacementStatus::ReportDutyPartial,
+        ], true);
     }
 }

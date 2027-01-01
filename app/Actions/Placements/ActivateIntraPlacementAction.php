@@ -4,29 +4,45 @@ declare(strict_types=1);
 
 namespace App\Actions\Placements;
 
+use App\Actions\ZeroTrust\IssueExternalMagicLinkAction;
 use App\Enums\EvaluationStatus;
 use App\Enums\EvaluationType;
 use App\Enums\LogbookMonthStatus;
 use App\Enums\PlacementStatus;
+use App\Enums\UserRole;
 use App\Models\Evaluation;
 use App\Models\LogbookMonth;
 use App\Models\Placement;
 use App\Models\SystemSetting;
+use App\Models\User;
+use App\Services\Audit\HashChainedAuditService;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class ActivateIntraPlacementAction
 {
+    public function __construct(
+        private readonly HashChainedAuditService $audit,
+        private readonly IssueExternalMagicLinkAction $issueMagicLink,
+    ) {}
+
     /**
      * Transitions placement to INTRA_ACTIVE once BOTH Student & CHR Report Duty
      * are submitted AND the assigned CSV contact is VERIFIED & active.
-     * Generates 4-week rolling logbook_months and initializes EVAL_1 / EVAL_2 rows.
+     * Generates 4-week rolling logbook_months, initializes EVAL_1 / EVAL_2 rows,
+     * records placement.intra_activated audit event, and dispatches a [CSV] magic link.
      */
-    public function tryActivate(Placement $placement): Placement
+    public function tryActivate(Placement $placement, ?User $actor = null): Placement
     {
-        return DB::transaction(function () use ($placement): Placement {
-            $locked = Placement::query()->with(['reportDuty.assignedCsvContact', 'application'])->lockForUpdate()->findOrFail($placement->id);
+        $activated = false;
+        $csvToInvite = null;
+
+        $result = DB::transaction(function () use ($placement, $actor, &$activated, &$csvToInvite): Placement {
+            $locked = Placement::query()
+                ->with(['reportDuty.assignedCsvContact.user', 'reportDuty.assignedCsvContact.company', 'application'])
+                ->lockForUpdate()
+                ->findOrFail($placement->id);
             $duty = $locked->reportDuty;
 
             if (! $duty) {
@@ -37,14 +53,21 @@ class ActivateIntraPlacementAction
                 return $locked;
             }
 
+            if (! in_array($locked->status, [PlacementStatus::UsvAssigned, PlacementStatus::ReportDutyPartial], true)) {
+                throw new DomainException("Placement in status {$locked->status->value} is not eligible for Report Duty activation.");
+            }
+
             $csv = $duty->assignedCsvContact;
 
             if (! $duty->isDualSubmitted() || ! $csv || ! $csv->isVerifiedAndActive()) {
-                $locked->forceFill(['status' => PlacementStatus::ReportDutyPartial])->save();
+                if ($locked->status !== PlacementStatus::ReportDutyPartial) {
+                    $locked->forceFill(['status' => PlacementStatus::ReportDutyPartial])->save();
+                }
 
                 return $locked->refresh();
             }
 
+            $previousStatus = $locked->status->value;
             $startDate = Carbon::parse($duty->student_report_duty_date ?? now())->startOfDay();
             $durationWeeks = $locked->application->duration_weeks ?: 24;
             $endDate = $startDate->copy()->addDays(($durationWeeks * 7) - 1);
@@ -99,7 +122,44 @@ class ActivateIntraPlacementAction
                 );
             }
 
+            $this->audit->record(
+                eventType: 'placement.intra_activated',
+                subjectType: 'Placement',
+                subjectId: $locked->id,
+                before: ['status' => $previousStatus],
+                after: [
+                    'status' => PlacementStatus::IntraActive->value,
+                    'csv_contact_id' => $csv->id,
+                    'start_date' => $startDate->toDateString(),
+                    'end_date' => $endDate->toDateString(),
+                    'logbook_months_count' => $monthCount,
+                ],
+                actor: $actor,
+            );
+
+            $activated = true;
+            $csvToInvite = $csv;
+
             return $locked->refresh();
         });
+
+        if (
+            $activated
+            && $csvToInvite !== null
+            && $csvToInvite->isVerifiedAndActive()
+            && $csvToInvite->company?->isVerified()
+            && $csvToInvite->user?->is_external
+            && $csvToInvite->user->hasRole(UserRole::CompanySupervisor->value, 'external')
+        ) {
+            $this->issueMagicLink->execute(
+                contact: $csvToInvite,
+                roleScope: UserRole::CompanySupervisor,
+                actionScope: 'PLACEMENT_ACTIVE',
+                placementScopeIds: [$result->id],
+                issuedBy: $actor,
+            );
+        }
+
+        return $result;
     }
 }

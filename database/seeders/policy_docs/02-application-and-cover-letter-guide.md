@@ -1,7 +1,7 @@
 # UTN Application & Cover Letter Guide
 
 ## Section 2.1 — Maximum Active Applications
-Students may hold a maximum of 3 active internship applications (status SUBMITTED or OFFERED) at any time during the active semester. New submissions are blocked once the limit is reached or after an offer is accepted.
+Students may hold a maximum of 20 active internship applications (status SUBMITTED or OFFERED) at any time during the active semester. New submissions are blocked once the limit is reached or after an offer is accepted.
 
 ## Section 2.2 — Verified Companies and Contacts Only
 New companies requested via the 2-step Company Request wizard remain PENDING until verified by Unit INTRA. Newly added contact persons also require Unit INTRA verification before receiving outbound emails, formal Cover Letters, or Zero-Trust magic links.

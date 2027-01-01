@@ -41,9 +41,9 @@ class SemesterResource extends Resource
             DateTimePicker::make('eval1_due_at')->required(),
             DateTimePicker::make('eval2_open_at')->required(),
             DateTimePicker::make('eval2_due_at')->required(),
-            TextInput::make('max_active_applications')->numeric()->default(3)->required(),
+            TextInput::make('max_active_applications')->numeric()->default(20)->required(),
             TextInput::make('min_cgpa')->numeric()->step('0.01')->default(2.50)->required(),
-            TextInput::make('default_duration_weeks')->numeric()->default(24)->required(),
+            TextInput::make('default_duration_weeks')->numeric()->default(18)->required(),
             Toggle::make('is_active')->default(false),
         ]);
     }

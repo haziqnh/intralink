@@ -136,9 +136,9 @@ it('bulk imports valid students from CSV, skips invalid rows with errors, and se
     $csvContent = implode("\n", [
         'name,email,student_id_no,programme_code,nric,cgpa,phone,semester_code',
         'Siti Hajar,siti.hajar@student.utn.test,UTN202400401,BSE,040202-10-2222,3.55,013-1112222,2026-S2',
-        'Jason Tan,jason.tan@student.utn.test,UTN202400402,BCY,040303-14-3333,3.70,014-2223333,',
+        'Jason Tan,jason.tan@student.utn.test,UTN202400402,BCT,040303-14-3333,3.70,014-2223333,',
         'Bad Prog,bad.prog@student.utn.test,UTN202400403,INVALID,040404-07-4444,3.10,015-3334444,',
-        'Bad Nric,bad.nric@student.utn.test,UTN202400404,BDA,12345,3.20,016-4445555,',
+        'Bad Nric,bad.nric@student.utn.test,UTN202400404,BAIT,12345,3.20,016-4445555,',
     ]);
 
     $tmpPath = tempnam(sys_get_temp_dir(), 'intralink_csv_');

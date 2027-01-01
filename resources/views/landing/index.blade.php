@@ -83,9 +83,9 @@
                         ['intra_admin', 'Dr. Farhana', '[INTRA] Admin', 'bg-indigo-50 text-indigo-800 border-indigo-200'],
                         ['usv_razak', 'Prof. Razak', '[USV] Supervisor', 'bg-indigo-50 text-indigo-800 border-indigo-200'],
                         ['student_aiman', 'Aiman Hakim', '[S] BSE Active', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-                        ['student_nurul', 'Nurul Izzah', '[S] BCY Offer', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+                        ['student_nurul', 'Nurul Izzah', '[S] BCT Offer', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
                         ['student_chong', 'Chong Wei Ming', '[S] BEE Appeal', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-                        ['student_kavitha', 'Kavitha S.', '[S] BDA Briefing', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+                        ['student_kavitha', 'Kavitha S.', '[S] BAIT Briefing', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
                     ] as [$key, $name, $role, $classes])
                         <form method="POST" action="{{ route('demo.switch', $key) }}">
                             @csrf

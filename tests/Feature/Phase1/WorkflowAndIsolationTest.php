@@ -47,13 +47,13 @@ beforeEach(function (): void {
 });
 
 it('seeds exact synthetic dataset with zero UniKL branding and excludes [CIL]', function () {
-    expect(StudentProfile::count())->toBe(20)
+    expect(StudentProfile::count())->toBe(22)
         ->and(Company::count())->toBe(18)
         ->and(Company::where('verification_status', VerificationStatus::Verified->value)->count())->toBe(17)
         ->and(Company::where('verification_status', VerificationStatus::Verified->value)->doesntHave('openings')->count())->toBe(2)
         ->and(Company::where('verification_status', VerificationStatus::Pending->value)->count())->toBe(1)
         ->and(CompanyContact::where('verification_status', VerificationStatus::Pending->value)->count())->toBe(2) // 1 on Cahaya + 1 on Nusantara Cloud
-        ->and(InternshipOpening::count())->toBe(26)
+        ->and(InternshipOpening::count())->toBe(27)
         ->and(AlumniPlacement::count())->toBe(48)
         ->and(Role::where('name', 'cil')->orWhere('name', 'chancellery')->exists())->toBeFalse();
 
@@ -105,16 +105,28 @@ it('enforces strict role and guard isolation across all 4 Filament panels and St
     $hrContact = CompanyContact::where('email', 'nadia.hr@nusantaracloud.test')->firstOrFail();
     $hrToken = \App\Models\ExternalAccessToken::create([
         'uuid' => (string) \Illuminate\Support\Str::uuid(),
-        'user_id' => $hr->id, 'company_id' => $hrContact->company_id, 'contact_id' => $hrContact->id,
-        'role_scope' => 'company_hr', 'action_scope' => 'PORTAL_ACCESS', 'token_hash' => hash('sha256', 'hr-test-tok'),
-        'status' => \App\Enums\ExternalTokenStatus::Consumed, 'expires_at' => now()->addMinutes(15), 'consumed_at' => now(),
+        'user_id' => $hr->id,
+        'company_id' => $hrContact->company_id,
+        'contact_id' => $hrContact->id,
+        'role_scope' => 'company_hr',
+        'action_scope' => 'PORTAL_ACCESS',
+        'token_hash' => hash('sha256', 'hr-test-tok'),
+        'status' => \App\Enums\ExternalTokenStatus::Consumed,
+        'expires_at' => now()->addMinutes(15),
+        'consumed_at' => now(),
     ]);
     $hrExtSession = \App\Models\ExternalSession::create([
         'uuid' => (string) \Illuminate\Support\Str::uuid(),
-        'user_id' => $hr->id, 'company_id' => $hrContact->company_id, 'contact_id' => $hrContact->id,
-        'external_access_token_id' => $hrToken->id, 'laravel_session_id' => 'test-hr-sess',
-        'device_cookie_hash' => hash('sha256', $deviceCookie), 'ua_hash' => hash('sha256', strtolower($ua)),
-        'last_ip' => '127.0.0.1', 'idle_expires_at' => now()->addMinutes(30), 'absolute_expires_at' => now()->addHours(4),
+        'user_id' => $hr->id,
+        'company_id' => $hrContact->company_id,
+        'contact_id' => $hrContact->id,
+        'external_access_token_id' => $hrToken->id,
+        'laravel_session_id' => 'test-hr-sess',
+        'device_cookie_hash' => hash('sha256', $deviceCookie),
+        'ua_hash' => hash('sha256', strtolower($ua)),
+        'last_ip' => '127.0.0.1',
+        'idle_expires_at' => now()->addMinutes(30),
+        'absolute_expires_at' => now()->addHours(4),
     ]);
 
     $this->actingAs($hr, 'external')
@@ -131,16 +143,28 @@ it('enforces strict role and guard isolation across all 4 Filament panels and St
     $csvContact = CompanyContact::where('email', 'daniel.csv@nusantaracloud.test')->firstOrFail();
     $csvToken = \App\Models\ExternalAccessToken::create([
         'uuid' => (string) \Illuminate\Support\Str::uuid(),
-        'user_id' => $csv->id, 'company_id' => $csvContact->company_id, 'contact_id' => $csvContact->id,
-        'role_scope' => 'company_supervisor', 'action_scope' => 'PORTAL_ACCESS', 'token_hash' => hash('sha256', 'csv-test-tok'),
-        'status' => \App\Enums\ExternalTokenStatus::Consumed, 'expires_at' => now()->addMinutes(15), 'consumed_at' => now(),
+        'user_id' => $csv->id,
+        'company_id' => $csvContact->company_id,
+        'contact_id' => $csvContact->id,
+        'role_scope' => 'company_supervisor',
+        'action_scope' => 'PORTAL_ACCESS',
+        'token_hash' => hash('sha256', 'csv-test-tok'),
+        'status' => \App\Enums\ExternalTokenStatus::Consumed,
+        'expires_at' => now()->addMinutes(15),
+        'consumed_at' => now(),
     ]);
     $csvExtSession = \App\Models\ExternalSession::create([
         'uuid' => (string) \Illuminate\Support\Str::uuid(),
-        'user_id' => $csv->id, 'company_id' => $csvContact->company_id, 'contact_id' => $csvContact->id,
-        'external_access_token_id' => $csvToken->id, 'laravel_session_id' => 'test-csv-sess',
-        'device_cookie_hash' => hash('sha256', $deviceCookie), 'ua_hash' => hash('sha256', strtolower($ua)),
-        'last_ip' => '127.0.0.1', 'idle_expires_at' => now()->addMinutes(30), 'absolute_expires_at' => now()->addHours(4),
+        'user_id' => $csv->id,
+        'company_id' => $csvContact->company_id,
+        'contact_id' => $csvContact->id,
+        'external_access_token_id' => $csvToken->id,
+        'laravel_session_id' => 'test-csv-sess',
+        'device_cookie_hash' => hash('sha256', $deviceCookie),
+        'ua_hash' => hash('sha256', strtolower($ua)),
+        'last_ip' => '127.0.0.1',
+        'idle_expires_at' => now()->addMinutes(30),
+        'absolute_expires_at' => now()->addHours(4),
     ]);
 
     $this->actingAs($csv, 'external')
@@ -178,7 +202,7 @@ it('enforces eligibility gates, briefing Time In, and mandatory override remarks
     app(RecordBriefingAttendanceAction::class)->execute($session, $kavitha, '127.0.0.1');
     expect($kavitha->refresh()->isEligibleForApplication())->toBeTrue();
 
-    expect(fn () => app(OverrideStudentEligibilityAction::class)->execute($chong, $admin, true, 'short'))
+    expect(fn() => app(OverrideStudentEligibilityAction::class)->execute($chong, $admin, true, 'short'))
         ->toThrow(InvalidArgumentException::class);
 
     app(OverrideStudentEligibilityAction::class)->execute($chong, $admin, true, 'Approved after academic advisor verification.');
@@ -187,6 +211,7 @@ it('enforces eligibility gates, briefing Time In, and mandatory override remarks
 
 it('blocks pending companies/contacts and enforces max_active_applications = 3', function () {
     $kavitha = StudentProfile::where('student_id_no', 'UTN202300104')->firstOrFail();
+    $kavitha->semester->update(['max_active_applications' => 3]);
     $session = BriefingSession::firstOrFail();
     app(RecordBriefingAttendanceAction::class)->execute($session, $kavitha, '127.0.0.1');
     $kavitha->refresh();
@@ -196,18 +221,18 @@ it('blocks pending companies/contacts and enforces max_active_applications = 3',
     // Pending company blocked
     $pendingCo = Company::where('verification_status', VerificationStatus::Pending->value)->firstOrFail();
     $pendingCoContact = $pendingCo->contacts()->firstOrFail();
-    expect(fn () => $submit->execute($kavitha, $pendingCo, $pendingCoContact))
+    expect(fn() => $submit->execute($kavitha, $pendingCo, $pendingCoContact))
         ->toThrow(DomainException::class, 'not yet verified');
 
     // Pending contact on verified company blocked
     $nusantara = Company::where('ssm_number', '201901012345 (1321673-X)')->firstOrFail();
     $unverifiedContact = CompanyContact::where('email', 'mariam.newcsv@nusantaracloud.test')->firstOrFail();
-    expect(fn () => $submit->execute($kavitha, $nusantara, $unverifiedContact))
+    expect(fn() => $submit->execute($kavitha, $nusantara, $unverifiedContact))
         ->toThrow(DomainException::class, 'pending verification');
 
     // 3 verified active apps succeed, 4th blocked
     $verifiedCompanies = Company::where('verification_status', VerificationStatus::Verified->value)
-        ->with(['contacts' => fn ($q) => $q->where('is_active', true)->where('verification_status', VerificationStatus::Verified->value)])
+        ->with(['contacts' => fn($q) => $q->where('is_active', true)->where('verification_status', VerificationStatus::Verified->value)])
         ->take(4)->get();
 
     for ($i = 0; $i < 3; $i++) {
@@ -215,7 +240,7 @@ it('blocks pending companies/contacts and enforces max_active_applications = 3',
         expect($app->coverLetterDocument)->not->toBeNull();
     }
 
-    expect(fn () => $submit->execute($kavitha, $verifiedCompanies[3], $verifiedCompanies[3]->contacts->first()))
+    expect(fn() => $submit->execute($kavitha, $verifiedCompanies[3], $verifiedCompanies[3]->contacts->first()))
         ->toThrow(DomainException::class, 'Maximum active applications (3)');
 });
 
@@ -260,16 +285,16 @@ it('atomically locks out sibling applications when a student accepts one offer a
         ->and($siblingApp->refresh()->status)->toBe(ApplicationStatus::LockedOut);
 
     // Sibling HR blocked with exact blueprint message
-    expect(fn () => app(RespondToApplicationAction::class)->execute($siblingApp, $hafiz, ApplicationStatus::Offered, ['hr_allowance_amount' => 1000]))
+    expect(fn() => app(RespondToApplicationAction::class)->execute($siblingApp, $hafiz, ApplicationStatus::Offered, ['hr_allowance_amount' => 1000]))
         ->toThrow(DomainException::class, RespondToApplicationAction::LOCKED_OUT_MESSAGE);
 });
 
 it('activates INTRA_ACTIVE on dual Report Duty, locks Month-1 entries, and hides CSV evals until GRADED', function () {
     // 1. Verify Aiman's seeded locked Month-1 entry is immutable
     $lockedEntry = LogbookEntry::where('is_locked', true)->firstOrFail();
-    expect(fn () => $lockedEntry->update(['title' => 'Hacked']))->toThrow(ImmutableRecordException::class);
-    expect(fn () => $lockedEntry->delete())->toThrow(ImmutableRecordException::class);
-    expect(fn () => app(SaveDailyEntryAction::class)->execute($lockedEntry->placement, [
+    expect(fn() => $lockedEntry->update(['title' => 'Hacked']))->toThrow(ImmutableRecordException::class);
+    expect(fn() => $lockedEntry->delete())->toThrow(ImmutableRecordException::class);
+    expect(fn() => app(SaveDailyEntryAction::class)->execute($lockedEntry->placement, [
         'entry_date' => $lockedEntry->entry_date->toDateString(),
         'title' => 'Bypass',
         'task_description' => 'Attempted bypass',
@@ -317,7 +342,7 @@ it('activates INTRA_ACTIVE on dual Report Duty, locks Month-1 entries, and hides
     ], $danielContact);
 
     expect($placement->status)->toBe(PlacementStatus::IntraActive)
-        ->and($placement->logbookMonths()->count())->toBe(6)
+        ->and($placement->logbookMonths()->count())->toBe(5)
         ->and($placement->evaluations()->count())->toBe(2);
 
     // 4. Verify contact provisioning creates passwordless external user

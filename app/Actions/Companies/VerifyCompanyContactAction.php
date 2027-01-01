@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Actions\Companies;
 
+use App\Actions\Placements\ActivateIntraPlacementAction;
 use App\Enums\ContactCategory;
 use App\Enums\MfaDriver;
+use App\Enums\PlacementStatus;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Enums\VerificationStatus;
 use App\Models\CompanyContact;
 use App\Models\MfaDevice;
+use App\Models\Placement;
 use App\Models\User;
 use App\Services\Audit\HashChainedAuditService;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +22,8 @@ use InvalidArgumentException;
 class VerifyCompanyContactAction
 {
     public function __construct(
-        private readonly HashChainedAuditService $audit
+        private readonly HashChainedAuditService $audit,
+        private readonly ActivateIntraPlacementAction $activator,
     ) {}
     public function execute(
         CompanyContact $contact,
@@ -36,11 +40,12 @@ class VerifyCompanyContactAction
             throw new InvalidArgumentException('A rejection remark is mandatory.');
         }
 
-        return DB::transaction(function () use ($contact, $admin, $decision, $remark, $externalRole): CompanyContact {
+        $verified = DB::transaction(function () use ($contact, $admin, $decision, $remark, $externalRole): CompanyContact {
             if ($decision === VerificationStatus::Rejected) {
                 $contact->forceFill([
                     'verification_status' => VerificationStatus::Rejected,
                     'is_active' => false,
+                    'requires_intra_review' => false,
                     'verification_remark' => trim((string) $remark),
                     'verified_by' => $admin->id,
                     'verified_at' => now(),
@@ -93,6 +98,7 @@ class VerifyCompanyContactAction
                 'user_id' => $user->id,
                 'verification_status' => VerificationStatus::Verified,
                 'is_active' => true,
+                'requires_intra_review' => false,
                 'verification_remark' => $remark ? trim($remark) : null,
                 'verified_by' => $admin->id,
                 'verified_at' => now(),
@@ -110,5 +116,19 @@ class VerifyCompanyContactAction
 
             return $contact->refresh();
         });
+
+        // FR-RD-003: Automatically activate any dual-submitted REPORT_DUTY_PARTIAL placements waiting on this [CSV].
+        if ($decision === VerificationStatus::Verified) {
+            $waitingPlacements = Placement::query()
+                ->where('status', PlacementStatus::ReportDutyPartial->value)
+                ->whereHas('reportDuty', fn ($q) => $q->where('chr_assigned_csv_contact_id', $verified->id))
+                ->get();
+
+            foreach ($waitingPlacements as $waitingPlacement) {
+                $this->activator->tryActivate($waitingPlacement, $admin);
+            }
+        }
+
+        return $verified;
     }
 }
